@@ -1,7 +1,8 @@
 ---
-/* Product card, styled after the product page hero (2026-12-02): the studio photo blended into the page with
-   feathered edges, an uppercase composition eyebrow, the amounts as small tiles like the amount options,
-   then price, stock and a quiet link. One card per product; the link opens the product page. */
+/* Product card (2026-12-02): the studio photo in a plain panel, an uppercase composition eyebrow, the amounts as small tiles like the amount options,
+   then price, stock and a quiet link. One card per product; the link opens the product page.
+   Hover (fine pointers, motion allowed): the card tilts towards the pointer and lifts slightly, the photo sits
+   deeper with a slow zoom and the text floats above it, then everything settles back. No drop shadow (BR-LAYOUT). */
 import { money, cents, sizeLabel, isAvailable, familyStock, familyPrice, amountsLabel, compositionLine, type Family } from '../lib/catalog';
 import VialArt from './VialArt.astro';
 interface Props { family: Family }
@@ -40,19 +41,23 @@ const tested = f.variants.every((v) => v.lot_tested);
   </div>
 </article>
 <style>
-  .pc { position: relative; display: flex; flex-direction: column; min-width: 0; background: transparent; border: 1px solid transparent; border-radius: var(--radius); transition: border-color .2s, background-color .2s; }
+  .pc { --rx: 0deg; --ry: 0deg; --lift: 1;
+    position: relative; display: flex; flex-direction: column; min-width: 0; background: transparent;
+    border: 1px solid transparent; border-radius: var(--radius); transform-style: preserve-3d;
+    transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--lift));
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1), border-color .2s, background-color .2s; }
   .pc[hidden] { display: none; }
-  .pc:hover, .pc:focus-within { border-color: var(--rule); background: color-mix(in srgb, #fff 35%, transparent); }
+  .pc:hover, .pc:focus-within { border-color: var(--rule); background: var(--paper); z-index: 1; }
+  .pc.tilting { transition: transform .1s ease-out, border-color .2s, background-color .2s; }
 
-  /* As on the product page: the opaque studio square multiplied into the page and feathered at the edges. */
-  .media { display: block; aspect-ratio: 1; overflow: hidden; }
-  .media img { width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: multiply;
-    -webkit-mask-image: radial-gradient(closest-side at 50% 52%, #000 84%, transparent 100%); mask-image: radial-gradient(closest-side at 50% 52%, #000 84%, transparent 100%);
-    transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
-  .pc:hover .media img { transform: translateY(-6px); }
+  /* The approved studio square in a plain panel; it sits behind the text and zooms slowly on hover. */
+  .media { display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; background: #ECEBE7; transform: translateZ(0); }
+  .media img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.02); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+  .pc:hover .media img { transform: scale(1.08); }
   .media :global(.vial) { border: 0; border-radius: 0; }
+  .body { transform: translateZ(28px); }
 
-  .body { padding: 4px 16px 14px; display: flex; flex: 1; flex-direction: column; gap: 12px; }
+  .body { padding: 16px 16px 14px; display: flex; flex: 1; flex-direction: column; gap: 12px; }
   .body > .eyebrow { font-size: 11px; letter-spacing: .14em; line-height: 1.45; color: var(--text-dim); min-height: 2.9em; }
   .card-title { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -.025em; }
   .card-title a { color: var(--text); text-decoration: none; }
@@ -73,4 +78,36 @@ const tested = f.variants.every((v) => v.lot_tested);
   .product-cta span { font-size: 16px; transition: transform .2s; }
   .product-cta:hover { text-decoration: none; }
   .product-cta:hover span { transform: translateX(3px); }
+  .pc:hover .product-cta span { transform: translateX(3px); }
+  @media (prefers-reduced-motion: reduce) { .pc, .pc .media img, .body { transform: none !important; transition: border-color .2s, background-color .2s !important; } }
 </style>
+<script>
+  // Tilt towards the pointer, after the interactive product card pattern: up to 6° each way and a 3% lift
+  // while the pointer is over the card, settling back on leave. Mouse and pen only; off for reduced motion.
+  const fine = window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (fine) {
+    document.querySelectorAll<HTMLElement>('[data-product-card]').forEach((card) => {
+      let frame = 0;
+      card.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          const r = card.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width * 2 - 1;
+          const y = (e.clientY - r.top) / r.height * 2 - 1;
+          card.classList.add('tilting');
+          card.style.setProperty('--ry', `${(x * 6).toFixed(2)}deg`);
+          card.style.setProperty('--rx', `${(-y * 6).toFixed(2)}deg`);
+          card.style.setProperty('--lift', '1.03');
+        });
+      });
+      card.addEventListener('pointerleave', () => {
+        cancelAnimationFrame(frame);
+        card.classList.remove('tilting');
+        card.style.setProperty('--ry', '0deg');
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--lift', '1');
+      });
+    });
+  }
+</script>
