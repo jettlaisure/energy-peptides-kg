@@ -202,16 +202,16 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
 
 <style>
   .landing { --sans: 'Manrope', 'Helvetica Neue', Arial, sans-serif; font-family: var(--sans); }
-  .hero-wrap { color-scheme: light; background: #F4F0E7; color: #11162A; --text: #11162A; --text-dim: #555B67; --gold: #11162A; }
+  .hero-wrap { color-scheme: light; background: #F4F0E7; color: var(--ink-display); --text: var(--ink-display); --text-dim: #555B67; --gold: var(--ink-display); }
   .hero { display: flex; flex-direction: column; justify-content: center; gap: 0; min-height: min(820px, calc(100svh - 84px)); padding-block: 42px 34px; }
-  .hero > .eyebrow { font-size: 13px; font-weight: 500; letter-spacing: .1em; color: #11162A; text-align: center; margin-bottom: 20px; }
+  .hero > .eyebrow { font-size: 13px; font-weight: 500; letter-spacing: .1em; color: var(--ink-display); text-align: center; margin-bottom: 20px; }
   .hero .hero-wordmark { font-family: 'Playfair Display', Georgia, serif; font-size: clamp(68px, 8.4vw, 126px); font-weight: 900; line-height: 1.06; letter-spacing: -.065em; text-align: center; white-space: nowrap; }
-  .hero .hero-wordmark > span { color: #11162A; }
+  .hero .hero-wordmark > span { color: var(--ink-display); }
   .hero-product { width: min(480px, 44vw); margin: 28px 0 20px; }
   .hero-product img { display: block; width: 100%; height: auto; }
-  .hero-discover { color: #11162A; font-size: 14px; padding: 12px 0; text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 1px; }
+  .hero-discover { color: var(--ink-display); font-size: 14px; padding: 12px 0; text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 1px; }
   .hero-discover:hover { text-decoration-thickness: 2px; }
-  .hero-wrap :global(:focus-visible) { outline-color: #11162A; }
+  .hero-wrap :global(:focus-visible) { outline-color: var(--ink-display); }
   .trust-strip { margin-bottom: 40px; padding-block: 24px; }
   .trust-strip strong { font-size: 20px; font-weight: 700; }
   .trust-strip p { font-size: 14px; }

@@ -38,21 +38,21 @@ const year = new Date().getFullYear();
   /* Cream and navy, matching the site header (2026-12-02). No top margin: pages end in their own
      surface, and a margin would show the navy body as a strip above the footer. */
   .site-footer {
-    --void: #F4F0E7; --text: #11162A; --text-dim: #444C5B; --text-faint: #555B67; --steel: #444C5B; --rule: #D9D6CE; --hairline: 1px solid var(--rule);
-    margin-top: 0; background: #F4F0E7; color: #11162A; border-top: var(--hairline); padding-block: var(--s8) var(--s6);
+    --void: #F4F0E7; --text: var(--ink-display); --text-dim: #444C5B; --text-faint: #555B67; --steel: #444C5B; --rule: #D9D6CE; --hairline: 1px solid var(--rule);
+    margin-top: 0; background: #F4F0E7; color: var(--ink-display); border-top: var(--hairline); padding-block: var(--s8) var(--s6);
     font-family: 'Manrope', 'Helvetica Neue', Arial, sans-serif;
   }
-  .site-footer :global(:focus-visible) { outline-color: #11162A; }
+  .site-footer :global(:focus-visible) { outline-color: var(--ink-display); }
   .grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: var(--s8); }
   .footer-brand { display: inline-flex; width: fit-content; margin-bottom: 8px; text-decoration: none; }
-  .wordmark { font-family: 'Playfair Display', Georgia, serif; font-weight: 900; font-size: 34px; letter-spacing: -.06em; line-height: 1; color: #11162A; }
+  .wordmark { font-family: 'Playfair Display', Georgia, serif; font-weight: 900; font-size: 34px; letter-spacing: -.06em; line-height: 1; color: var(--ink-display); }
   .stack > p { max-width: 38ch; color: var(--text-dim); }
   .eyebrow { color: var(--text); font-weight: 600; }
   ul { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); }
   ul a { display: inline-block; padding-block: 4px; color: var(--text-dim); font-size: 14px; border-bottom: 1px solid transparent; text-decoration: none; }
-  ul a:hover { color: var(--text); border-bottom-color: #11162A; }
+  ul a:hover { color: var(--text); border-bottom-color: var(--ink-display); }
   .legal { border-top: var(--hairline); margin-top: var(--s7); padding-top: var(--s5); display: grid; gap: var(--s3); }
-  .legal .compliance { color: #11162A; }        /* BR-COMPLIANCE-LINE: Brand Navy on a light ground */
+  .legal .compliance { color: var(--ink-display); }        /* BR-COMPLIANCE-LINE: Brand Navy on a light ground */
   .legal .faint { color: var(--text-faint); }
   @media (max-width: 720px) { .grid { grid-template-columns: 1fr 1fr; gap: 32px 24px; } .grid > .stack { grid-column: 1 / -1; } .wordmark { font-size: 30px; } }
 </style>

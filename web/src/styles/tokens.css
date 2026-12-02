@@ -12,6 +12,7 @@
   --paper: #FAF9F6;
   --ink: #11162A;                            /* brand navy, for text and dark fills */
   --ink-lift: #22304D;
+  --ink-display: #11162A;                    /* navy for the header, hero and footer; richer on phones (below) */
   /* brand */
   --seedpearl: #11162A;                      /* accent text = navy ink on cream */
   --seedpearl-hover: #22304D;
@@ -73,4 +74,11 @@
   --danger: #E8A3A3;
   background: var(--void);
   color: var(--text);
+}
+
+/* Phones (2026-12-02, Jett picked option B): the same navy — identical OKLCH lightness 0.207 and hue 271.8 —
+   with 1.6x its chroma, because True Tone/Night Shift, brighter surroundings and thinner strokes make #11162A
+   read as black on a phone. Desktop keeps #11162A exactly. Browsers without oklch() keep #11162A. */
+@supports (color: oklch(0 0 0)) {
+  @media (max-width: 767px) { :root { --ink-display: oklch(0.207 0.065 271.8); } }
 }
