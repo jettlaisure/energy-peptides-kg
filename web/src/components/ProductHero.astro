@@ -1,0 +1,446 @@
+---
+/*
+ * Product hero — the top of a product page, adapted from the "Sneaker Product Hero" pattern for
+ * Energy Peptides: name and copy on the left, the vial in the middle, the buy column on the right.
+ *
+ * - Amount options replace colour swatches: choosing one lifts the vial shown out through the top
+ *   while the chosen amount's vial rises in, and its amount slides by, large, behind the vial.
+ * - The price rolls to the chosen amount's price; stock, testing and add to cart follow the amount.
+ * - Thumbnails and the "+N" chip open a viewer of framings of the approved photo (label, cap, contents).
+ * - Add to cart shows a short busy state, ticks "Added" and confirms with a link to the cart.
+ * - On a fine pointer the vial leans towards the pointer; holding on it opens a magnifying loupe.
+ * No reviews, ratings or favourites (none exist), no stock-scarcity line (BR-TONE: no urgency),
+ * no extra glow (BR-COLOUR). Works without JavaScript: amount options are radios and CSS :has shows
+ * the chosen amount (see variantCss in pages/products/[slug].astro). GSAP only adds the motion;
+ * with reduced motion everything changes in place.
+ */
+import VialArt from './VialArt.astro';
+import { money, cents, sizeLabel, compositionLine, unitLabel, isAvailable, site, type Product, type Family } from '../lib/catalog';
+import { orderingOpen, orderingClosedLine, orderingClosedNote } from '../lib/ordering';
+import { HERO_VIEWS, viewStyle } from '../lib/hero-views';
+
+type HeroVariant = { v: Product; id: string; amount: string; stock: { cls: string; text: string }; canBuy: boolean };
+interface Props { family: Family; variants: HeroVariant[] }
+const { family: f, variants } = Astro.props;
+const p = f.primary;
+const multi = variants.length > 1;
+const dv = (v: Product) => (multi ? v.sku : undefined);
+const lede = p.components.length > 1
+  ? `Supplied as a lyophilized powder, all ${p.components.length} peptides together in a single sealed 3 mL vial.`
+  : p.components.map((c) => c.summary).filter(Boolean).join(' ');
+const more = HERO_VIEWS.length - 3;
+---
+<section class="hero" data-hero aria-label={f.name}>
+  <div class="hero-info">
+    <p class="eyebrow hero-eyebrow">{f.composition_class}</p>
+    <h1 class="hero-title"><span class="name">{f.name}</span>{' '}{variants.map(({ v }) => <span class="amt" data-v={dv(v)}>{sizeLabel(v)}</span>)}</h1>
+    {compositionLine(p) && <p class="hero-comp">{p.display_name && <span class="dim">{p.components.length}-peptide blend · </span>}{compositionLine(p)} <span class="dim">per vial</span></p>}
+    <p class="compliance hero-compliance">{site.compliance_line}</p>
+    {lede && <p class="hero-desc">{lede}</p>}
+    {variants.map(({ v }) => v.lot_tested && (
+      <p class="hero-tested" data-v={dv(v)}><a href="#quality">Lot tested{v.lot_tested_us ? ' · independent US laboratory' : ' · independent laboratory'}</a></p>
+    ))}
+    <div class="hero-thumbs" data-thumbs hidden>
+      {variants.map(({ v }) => v.images?.square && (
+        <span class="thumbset" data-v={dv(v)}>
+          {HERO_VIEWS.slice(0, 3).map((view, i) => (
+            <button type="button" class="thumb" data-open-view={i} aria-label={`View ${view.label.toLowerCase()}`}>
+              <span class="view" style={viewStyle(v.images!.square!, view)}></span>
+            </button>
+          ))}
+        </span>
+      ))}
+      {more > 0 && <button type="button" class="thumb-more" data-open-view="3" aria-label={`View all ${HERO_VIEWS.length} photos`}>+{more}</button>}
+    </div>
+  </div>
+
+  <div class="hero-stage" data-stage>
+    <div class="hero-tilt" data-tilt>
+      {variants.map(({ v }) => <span class="hero-word" data-sv={dv(v)} aria-hidden="true">{sizeLabel(v)}</span>)}
+      {variants.map(({ v }) => v.images?.square
+        ? <img class="hero-shot" data-sv={dv(v)} data-shot src={v.images.square} alt={v.images_alt?.square ?? v.name}
+            width="1254" height="1254" draggable="false" fetchpriority={v === p ? 'high' : undefined} loading={v === p ? undefined : 'lazy'} />
+        : <div class="hero-shot hero-art" data-sv={dv(v)}><VialArt product={v} size="hero" /></div>)}
+    </div>
+    <span class="hero-loupe" data-loupe aria-hidden="true"><span></span></span>
+    <span class="hero-hint" data-hint aria-hidden="true" hidden><span class="hint-fine">Hold to zoom</span><span class="hint-touch">Tap to view</span></span>
+  </div>
+
+  <div class="hero-buy">
+    {multi && (
+      <fieldset class="amounts" data-amounts>
+        <legend class="hero-label">Amount per vial</legend>
+        <div class="amount-options">
+          {variants.map(({ v, id, amount, stock }) => (
+            <label class:list={['amount', { unavailable: !isAvailable(v) }]} for={id}>
+              <input class="sr-only" type="radio" name="amount" id={id} value={amount} data-amount={amount} data-sku={v.sku} checked={v === p} />
+              <span class="amount-size">{sizeLabel(v)}</span>
+              <span class="amount-meta">{money(cents(v.price_usd))}</span>
+              {!isAvailable(v) && <span class="amount-meta">{stock.text}</span>}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    )}
+    {variants.map(({ v, stock, canBuy }) => (
+      <div class="variant-buy" data-v={dv(v)}>
+        <p class:list={['hero-stock', 'chip', 'stock-status', stock.cls]}>{stock.text}{v.jit_backorder && <span class="dim"> · {site.jit_ships_line}</span>}</p>
+        <div class="hero-row">
+          <span class="hero-label">Price</span>
+          <span class="hero-price"><span class="value price" data-price={cents(v.price_usd)}>{money(cents(v.price_usd))}</span> <span class="dim unit">{unitLabel(v)}</span></span>
+        </div>
+        {orderingOpen
+          ? <form class="add" data-add-to-cart data-sku={v.sku} data-name={v.name}>
+              <label class="qty"><span class="sr-only">Quantity</span><input type="number" name="qty" min="1" max="20" value="1" inputmode="numeric" /></label>
+              <button class="btn btn-primary cta" type="submit" data-state="idle" disabled={!canBuy}>
+                <span class="cta-idle">{canBuy ? 'Add to cart' : stock.text}</span>
+                <span class="cta-busy" aria-hidden="true"><i></i></span>
+                <span class="cta-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" /></svg>Added</span>
+              </button>
+              <span class="added" data-added role="status" aria-live="polite" hidden>Added to your cart · {f.name} {sizeLabel(v)}. <a href="/cart/">View cart →</a></span>
+            </form>
+          : <div class="add-closed">
+              <p class="t-sub">{orderingClosedLine}</p>
+              <p class="dim t-small">{orderingClosedNote}</p>
+            </div>}
+      </div>
+    ))}
+    <div class="purchase-details">
+      <p>{site.shipping_method} · {money(cents(site.shipping_usd))} US shipping · Free on orders {money(cents(site.free_shipping_over_usd))}+</p>
+      <a href="/legal/shipping-returns/">Shipping & returns</a>
+    </div>
+  </div>
+
+  <dialog class="viewer" data-viewer aria-label={`${f.name} photos`}>
+    <div class="viewer-box">
+      <div class="viewer-bar">
+        <strong data-viewer-label></strong><span data-viewer-count></span>
+        <button type="button" class="viewer-btn viewer-close" data-viewer-close aria-label="Close photos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <div class="viewer-frame" data-viewer-frame>
+        <span class="view" data-viewer-view role="img"></span>
+        <button type="button" class="viewer-btn viewer-prev" data-viewer-step="-1" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button type="button" class="viewer-btn viewer-next" data-viewer-step="1" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+      </div>
+      <div class="viewer-rail" data-viewer-rail></div>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  import gsap from 'gsap';
+  import { addToCart } from '../lib/cart';
+  import { HERO_VIEWS, viewStyle } from '../lib/hero-views';
+
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = (c: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(c / 100);
+
+  document.querySelectorAll<HTMLElement>('[data-hero]').forEach((hero) => {
+    const radios = [...hero.querySelectorAll<HTMLInputElement>('[data-amounts] input[name="amount"]')];
+    const multi = radios.length > 0;
+    const shots = [...hero.querySelectorAll<HTMLElement>('[data-shot], .hero-art')];
+    const words = [...hero.querySelectorAll<HTMLElement>('.hero-word')];
+    const stage = hero.querySelector<HTMLElement>('[data-stage]')!;
+    const tilt = hero.querySelector<HTMLElement>('[data-tilt]')!;
+    const skuAt = (i: number) => (multi ? radios[i].dataset.sku! : '');
+    const indexOf = (sku: string) => shots.findIndex((s) => (s.dataset.sv ?? '') === sku);
+
+    // ?amount=20mg selects that option (old per-amount URLs redirect here with it).
+    if (multi) {
+      const wanted = new URLSearchParams(location.search).get('amount')?.toLowerCase();
+      const hit = wanted ? radios.find((r) => r.value === wanted) : undefined;
+      if (hit) hit.checked = true;
+    }
+    let shown = multi ? Math.max(0, indexOf(radios.find((r) => r.checked)?.dataset.sku ?? skuAt(0))) : 0;
+
+    // Hand the stage to GSAP: every vial and amount stacked, only the chosen one visible.
+    shots.forEach((el, i) => gsap.set(el, { autoAlpha: i === shown ? 1 : 0, yPercent: 0, rotation: 0 }));
+    words.forEach((el, i) => gsap.set(el, { autoAlpha: i === shown ? 1 : 0, yPercent: 0 }));
+    hero.classList.add('hero-live');
+
+    // ---- amount change: vial out the top, new vial up from below, amount word slides by
+    const pick = (next: number) => {
+      const prev = shown;
+      if (next === prev || next < 0) return;
+      shown = next;
+      [shots, words].forEach((list) => list.forEach((el, i) => {
+        gsap.killTweensOf(el);
+        if (i !== prev && i !== next) gsap.set(el, { autoAlpha: 0, yPercent: 0, rotation: 0 });
+      }));
+      if (reduced()) {
+        [shots, words].forEach((list) => {
+          gsap.set(list[prev], { autoAlpha: 0, yPercent: 0, rotation: 0 });
+          gsap.set(list[next], { autoAlpha: 1, yPercent: 0, rotation: 0 });
+        });
+        return;
+      }
+      gsap.to(shots[prev], { yPercent: -60, rotation: -5, autoAlpha: 0, duration: 0.42, ease: 'power2.in' });
+      gsap.fromTo(shots[next], { yPercent: 60, rotation: 6, autoAlpha: 0 }, { yPercent: 0, rotation: 0, autoAlpha: 1, duration: 0.7, ease: 'back.out(1.2)', delay: 0.06 });
+      if (words[prev]) gsap.to(words[prev], { yPercent: -70, autoAlpha: 0, duration: 0.5, ease: 'power2.in' });
+      if (words[next]) gsap.fromTo(words[next], { yPercent: 70, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.85, ease: 'power3.out', delay: 0.1 });
+    };
+
+    // ---- price roll: the newly shown price counts from the old one
+    const priceOf = (sku: string) => hero.querySelector<HTMLElement>(`.variant-buy[data-v="${sku}"] [data-price]`);
+    const roll = (fromSku: string, toSku: string) => {
+      const from = priceOf(fromSku); const to = priceOf(toSku);
+      if (!from || !to || reduced()) return;
+      const a = Number(from.dataset.price); const b = Number(to.dataset.price);
+      if (a === b) return;
+      const o = { c: a };
+      gsap.to(o, { c: b, duration: 0.6, ease: 'power2.out', onUpdate: () => { to.textContent = fmt(Math.round(o.c)); }, onComplete: () => { to.textContent = fmt(b); } });
+      gsap.fromTo(to, { y: b > a ? 8 : -8, opacity: 0.4 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out' });
+    };
+
+    radios.forEach((r) => r.addEventListener('change', () => {
+      const before = skuAt(shown);
+      pick(indexOf(r.dataset.sku!));
+      roll(before, r.dataset.sku!);
+      const url = new URL(location.href);
+      url.searchParams.set('amount', r.value);
+      history.replaceState(null, '', url);
+      hero.querySelectorAll<HTMLElement>('[data-added]').forEach((el) => { el.hidden = true; });
+    }));
+
+    // ---- lean towards a fine pointer
+    if (!reduced() && window.matchMedia('(pointer: fine)').matches) {
+      gsap.set(tilt, { transformPerspective: 1100 });
+      const ry = gsap.quickTo(tilt, 'rotationY', { duration: 0.8, ease: 'power3.out' });
+      const rx = gsap.quickTo(tilt, 'rotationX', { duration: 0.8, ease: 'power3.out' });
+      stage.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+        const r = stage.getBoundingClientRect();
+        const k = holding ? 0 : 1;
+        ry((((e.clientX - r.left) / r.width) * 2 - 1) * 8 * k);
+        rx(-(((e.clientY - r.top) / r.height) * 2 - 1) * 5 * k);
+      });
+      stage.addEventListener('pointerleave', () => { ry(0); rx(0); });
+    }
+
+    // ---- hold for a loupe (mouse/pen); tap to open the photos (touch)
+    const loupe = hero.querySelector<HTMLElement>('[data-loupe]')!;
+    const loupeImg = loupe.firstElementChild as HTMLElement;
+    const hint = hero.querySelector<HTMLElement>('[data-hint]')!;
+    let holding = false;
+    let lastPointer = 'mouse';
+    const shotImg = () => shots[shown] as HTMLImageElement;
+    if (shotImg()?.tagName === 'IMG') hint.hidden = false;
+    const place = (e: PointerEvent) => {
+      const st = stage.getBoundingClientRect(); const r = shotImg().getBoundingClientRect();
+      const L = loupe.offsetWidth; const Z = 2.2;
+      gsap.set(loupe, { x: e.clientX - st.left - L / 2, y: e.clientY - st.top - L / 2 });
+      loupeImg.style.backgroundSize = `${r.width * Z}px ${r.height * Z}px`;
+      loupeImg.style.backgroundPosition = `${-((e.clientX - r.left) * Z - L / 2)}px ${-((e.clientY - r.top) * Z - L / 2)}px`;
+    };
+    stage.addEventListener('pointerdown', (e) => {
+      lastPointer = e.pointerType;
+      if (e.pointerType === 'touch' || e.button !== 0 || shotImg()?.tagName !== 'IMG') return;
+      holding = true;
+      hint.dataset.seen = 'true';
+      stage.setPointerCapture(e.pointerId);
+      loupeImg.style.backgroundImage = `url("${shotImg().currentSrc || shotImg().src}")`;
+      gsap.to(tilt, { rotationX: 0, rotationY: 0, duration: 0.3 });
+      place(e);
+      gsap.fromTo(loupe, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: reduced() ? 0 : 0.3, ease: 'back.out(2)' });
+    });
+    stage.addEventListener('pointermove', (e) => { if (holding) place(e); });
+    const release = () => {
+      if (!holding) return;
+      holding = false;
+      gsap.to(loupe, { autoAlpha: 0, scale: 0.7, duration: reduced() ? 0 : 0.2 });
+    };
+    stage.addEventListener('pointerup', release);
+    stage.addEventListener('pointercancel', release);
+    stage.addEventListener('click', () => { if (lastPointer === 'touch' && shotImg()?.tagName === 'IMG') openViewer(0); });
+
+    // ---- photo viewer
+    const viewer = hero.querySelector<HTMLDialogElement>('[data-viewer]')!;
+    const vView = viewer.querySelector<HTMLElement>('[data-viewer-view]')!;
+    const vFrame = viewer.querySelector<HTMLElement>('[data-viewer-frame]')!;
+    const vLabel = viewer.querySelector<HTMLElement>('[data-viewer-label]')!;
+    const vCount = viewer.querySelector<HTMLElement>('[data-viewer-count]')!;
+    const vRail = viewer.querySelector<HTMLElement>('[data-viewer-rail]')!;
+    let at = 0; let zoomed = false;
+    const src = () => (shotImg()?.tagName === 'IMG' ? shotImg().currentSrc || shotImg().src : '');
+    const render = () => {
+      const view = HERO_VIEWS[at];
+      vView.setAttribute('style', `${viewStyle(src(), view)};transform:scale(${zoomed ? 2 : 1})`);
+      vView.setAttribute('aria-label', `${shotImg().getAttribute('alt') ?? ''} — ${view.label}`);
+      vLabel.textContent = view.label;
+      vCount.textContent = `${at + 1} / ${HERO_VIEWS.length}`;
+      vFrame.dataset.zoom = String(zoomed);
+      vRail.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', String(i === at)));
+    };
+    const openViewer = (i: number) => {
+      if (!src()) return;
+      at = i; zoomed = false;
+      vRail.innerHTML = '';
+      HERO_VIEWS.forEach((view, j) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('aria-label', `Show ${view.label.toLowerCase()}`);
+        b.innerHTML = `<span class="view" style='${viewStyle(src(), view)}'></span>`;
+        b.addEventListener('click', () => { at = j; zoomed = false; render(); });
+        vRail.append(b);
+      });
+      render();
+      viewer.showModal();
+      if (!reduced()) gsap.fromTo(viewer.firstElementChild, { autoAlpha: 0, scale: 0.96, y: 12 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.4, ease: 'power3.out' });
+    };
+    const step = (d: number) => { at = (at + d + HERO_VIEWS.length) % HERO_VIEWS.length; zoomed = false; render(); };
+    viewer.querySelector('[data-viewer-close]')!.addEventListener('click', () => viewer.close());
+    viewer.querySelectorAll<HTMLElement>('[data-viewer-step]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); step(Number(b.dataset.viewerStep)); }));
+    viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });   // backdrop
+    viewer.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); });
+    vFrame.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) return; zoomed = !zoomed; render(); });
+    vFrame.addEventListener('pointermove', (e) => {
+      if (!zoomed) return;
+      const r = vFrame.getBoundingClientRect();
+      vView.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+    });
+    const thumbs = hero.querySelector<HTMLElement>('[data-thumbs]');
+    if (thumbs && src()) thumbs.hidden = false;
+    hero.querySelectorAll<HTMLElement>('[data-open-view]').forEach((b) => b.addEventListener('click', () => openViewer(Number(b.dataset.openView))));
+
+    // ---- add to cart: busy, then "Added", then back; the cart updates at once
+    hero.querySelectorAll<HTMLFormElement>('[data-add-to-cart]').forEach((form) => {
+      const btn = form.querySelector<HTMLButtonElement>('.cta')!;
+      const added = form.querySelector<HTMLElement>('[data-added]');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (btn.dataset.state !== 'idle') return;
+        const qty = Math.max(1, Math.min(20, Number((form.elements.namedItem('qty') as HTMLInputElement).value) || 1));
+        addToCart(form.dataset.sku!, qty);
+        const rm = reduced();
+        btn.dataset.state = rm ? 'done' : 'busy';
+        setTimeout(() => {
+          btn.dataset.state = 'done';
+          if (added) {
+            added.hidden = false;
+            if (!rm) gsap.fromTo(added, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power3.out' });
+          }
+        }, rm ? 0 : 550);
+        setTimeout(() => { btn.dataset.state = 'idle'; }, rm ? 1600 : 2000);
+      });
+    });
+  });
+</script>
+
+<style>
+  .hero { position: relative; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr) minmax(0, .9fr); column-gap: clamp(24px, 3vw, 48px); align-items: start; padding-bottom: 72px; }
+  .hero-info, .hero-buy { position: relative; z-index: 1; display: grid; gap: 20px; align-content: start; }
+  .hero-info { padding-top: 24px; }
+  .hero-eyebrow { color: var(--text-dim); letter-spacing: .14em; }
+  .hero-title { margin: 0; font-size: clamp(34px, 3.4vw, 50px); line-height: 1.05; font-weight: 500; letter-spacing: -.035em; text-wrap: balance; }
+  .hero-title .amt { color: var(--text-dim); font-weight: 400; white-space: nowrap; }
+  .hero-comp { margin: 0; font-size: 15px; font-weight: 500; color: var(--text); }
+  .hero-compliance { margin: 0; color: var(--text); }           /* BR-COMPLIANCE-LINE: Brand Navy on paper */
+  .hero-desc { margin: 0; font-size: 15px; line-height: 1.75; color: var(--text-dim); max-width: 42ch; }
+  .hero-tested { margin: 0; font-size: 13px; }
+  .hero-tested a { color: var(--steel); }
+
+  .hero-thumbs { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .hero-thumbs[hidden] { display: none; }
+  .thumbset { display: flex; gap: inherit; }
+  .thumb { width: 64px; aspect-ratio: 1; padding: 0; border: var(--hairline); border-radius: var(--radius-sm); background: #ECEBE7; overflow: hidden; cursor: pointer; transition: transform .25s, border-color .2s; }
+  .thumb:hover { transform: translateY(-2px); border-color: var(--text-dim); }
+  .view { display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
+  .thumb-more { width: 40px; height: 40px; border: 0; border-radius: var(--radius-sm); background: var(--text); color: #F5F4EF; font: 500 13px/1 var(--sans); cursor: pointer; transition: transform .25s; }
+  .thumb-more:hover { transform: scale(1.06); }
+
+  /* Stage: the opaque studio square is multiplied into the page and feathered at the edges, so the
+     vial reads as standing on the page and the amount behind it shows through the backdrop. */
+  .hero-stage { position: relative; aspect-ratio: 1; overflow: hidden; touch-action: manipulation; container-type: inline-size; }
+  .hero-word { position: absolute; inset: 0; display: grid; place-items: center; font-size: 27cqw; font-weight: 900; letter-spacing: -.05em; line-height: 1; white-space: nowrap; text-transform: uppercase; color: color-mix(in srgb, var(--text) 11%, transparent); pointer-events: none; user-select: none; }
+  .hero-tilt { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .hero-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply;
+    -webkit-mask-image: radial-gradient(closest-side at 50% 52%, #000 84%, transparent 100%); mask-image: radial-gradient(closest-side at 50% 52%, #000 84%, transparent 100%); user-select: none; }
+  .hero-art { mix-blend-mode: normal; -webkit-mask-image: none; mask-image: none; display: grid; place-items: center; }
+  .hero-loupe { position: absolute; left: 0; top: 0; z-index: 3; width: max(130px, 30cqw); aspect-ratio: 1; border-radius: 50%; overflow: hidden; visibility: hidden; opacity: 0; pointer-events: none; background: #ECEBE7; border: 2px solid #F5F4EF; outline: 1px solid var(--rule); }
+  .hero-loupe > span { position: absolute; inset: 0; background-repeat: no-repeat; }
+  .hero-hint { position: absolute; left: 0; bottom: 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-dim); pointer-events: none; transition: opacity .5s; }
+  .hero-hint[data-seen="true"] { opacity: 0; }
+  .hint-touch { display: none; }
+  @media (pointer: fine) { .hero-live .hero-stage { cursor: zoom-in; } }
+  @media (pointer: coarse) { .hint-fine { display: none; } .hint-touch { display: inline; } }
+
+  .hero-buy { padding-top: 24px; }
+  .hero-label { display: block; font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--text-dim); padding: 0; }
+  .amounts { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .amounts legend { margin-bottom: 12px; }
+  .amount-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .amount { display: grid; align-content: center; gap: 2px; min-height: 60px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: #fff; cursor: pointer; transition: background-color .25s, color .25s, border-color .2s, transform .2s; }
+  .amount:hover { border-color: var(--text); transform: translateY(-1px); }
+  .amount:has(input:checked) { background: var(--text); border-color: var(--text); }
+  .amount:has(input:checked) .amount-size, .amount:has(input:checked) .amount-meta { color: #F5F4EF; }
+  .amount:has(input:focus-visible) { outline: 2px solid var(--gold-ink, var(--gold)); outline-offset: 2px; }
+  .amount-size { font-size: 16px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .amount-meta { font-size: 12px; line-height: 1.35; color: var(--text-dim); white-space: nowrap; }
+  .amount.unavailable .amount-size { color: var(--text-dim); }
+
+  .variant-buy { display: grid; gap: 20px; }
+  .hero-stock { margin: 0; border: 0; padding: 0; border-radius: 0; font-size: 11px; }
+  .hero-stock .dim { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .hero-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 16px; border-block: var(--hairline); }
+  .hero-price { white-space: nowrap; }
+  .hero-price .price { display: inline-block; font-size: 32px; font-weight: 500; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+  .hero-price .unit { font-size: 13px; }
+
+  .add { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .qty input { width: 72px; font: inherit; padding: 11px 10px; min-height: 52px; border: var(--hairline); border-radius: var(--radius-sm); background: #fff; color: var(--text); text-align: center; }
+  .cta { position: relative; flex: 1; min-width: 160px; min-height: 52px; display: grid; place-items: center; overflow: hidden; transition: transform .15s, color .2s, border-color .2s; }
+  .cta:active { transform: scale(.98); }
+  .cta > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: .6em; transition: opacity .25s, transform .4s cubic-bezier(.2, .8, .2, 1); }
+  .cta-busy, .cta-done { opacity: 0; transform: translateY(70%); }
+  .cta[data-state="busy"] .cta-idle, .cta[data-state="done"] .cta-idle { opacity: 0; transform: translateY(-70%); }
+  .cta[data-state="busy"] .cta-busy, .cta[data-state="done"] .cta-done { opacity: 1; transform: none; }
+  .cta-busy i { width: 1.1em; height: 1.1em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: cta-spin .7s linear infinite; }
+  @keyframes cta-spin { to { transform: rotate(360deg); } }
+  .cta-done svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .45s .12s ease; }
+  .cta[data-state="done"] .cta-done svg { stroke-dashoffset: 0; }
+  .added { flex-basis: 100%; padding: 12px 16px; background: var(--navy-lift); border-left: 2px solid var(--gold); color: var(--text-dim); font-size: 13px; }
+  .added a { color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  .add-closed { display: grid; gap: 6px; padding: 16px 18px; background: var(--navy-lift); border-left: 2px solid var(--gold); }
+  .add-closed p { margin: 0; }
+  .purchase-details { display: grid; gap: 8px; padding-top: 4px; font-size: 12px; color: var(--text-dim); }
+  .purchase-details p { margin: 0; }
+  .purchase-details a { color: var(--text-dim); width: fit-content; min-height: 32px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 4px; }
+
+  /* viewer */
+  .viewer { width: min(880px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; background: transparent; color: var(--text); overflow: visible; }
+  .viewer::backdrop { background: color-mix(in srgb, #F5F4EF 78%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .viewer-box { display: grid; gap: 12px; }
+  .viewer-bar { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .viewer-bar strong { font-weight: 700; }
+  .viewer-bar span { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .viewer-close { margin-left: auto; }
+  .viewer-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--rule); border-radius: 50%; background: #fff; color: var(--text); cursor: pointer; transition: transform .2s; }
+  .viewer-btn:hover { transform: scale(1.06); }
+  .viewer-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .viewer-frame { position: relative; aspect-ratio: 1; max-height: 70dvh; margin-inline: auto; width: min(100%, 70dvh); overflow: hidden; border: var(--hairline); border-radius: var(--radius); background: #ECEBE7; cursor: zoom-in; }
+  .viewer-frame[data-zoom="true"] { cursor: zoom-out; }
+  .viewer-frame .view { position: absolute; inset: 0; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+  .viewer-prev, .viewer-next { position: absolute; top: 50%; translate: 0 -50%; }
+  .viewer-prev { left: 12px; } .viewer-next { right: 12px; }
+  .viewer-rail { display: flex; justify-content: center; gap: 8px; overflow-x: auto; padding: 2px; }
+  .viewer-rail :global(button) { flex: none; width: 60px; aspect-ratio: 1; padding: 0; border: var(--hairline); border-radius: var(--radius-sm); background: #ECEBE7; overflow: hidden; opacity: .55; cursor: pointer; transition: opacity .2s; }
+  .viewer-rail :global(button[aria-current="true"]) { opacity: 1; outline: 2px solid var(--text); outline-offset: 1px; }
+  .viewer-rail :global(.view) { display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
+
+  /* narrow: name, vial, buy column, then description and photos */
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); row-gap: 20px; padding-bottom: 48px; }
+    .hero-info { display: contents; }
+    .hero-eyebrow { order: -3; }
+    .hero-title { order: -2; }
+    .hero-comp, .hero-compliance { order: -1; }
+    .hero-stage { order: 0; width: min(100%, 520px); justify-self: center; }
+    .hero-buy { order: 1; padding-top: 0; }
+    .hero-desc, .hero-tested, .hero-thumbs { order: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero *, .viewer * { transition: none !important; animation: none !important; }
+  }
+</style>
