@@ -656,11 +656,14 @@ footer{padding-block:var(--s7) 0; border-top:1px solid var(--rule); display:flex
           <tr><td class="term">Healing &amp; Recovery</td><td class="term">Composition class</td><td>Names an intended human use</td></tr>
           <tr><td class="term">GLP-1 / Weight Management</td><td class="term">Composition class</td><td>Names a use and a mechanism</td></tr>
           <tr><td class="term">Growth &amp; Performance</td><td class="term">Composition class</td><td>Names an intended human use</td></tr>
-          <tr><td class="term">KLOW, GLOW, "stack"</td><td class="term">Blend B-1, B-2, B-3</td><td>Consumer-culture vocabulary</td></tr>
+          <tr><td class="term">"Stack", Wolverine</td><td class="term">Components by name: BPC-157 / TB-500</td><td>Consumer-culture vocabulary; Wolverine is a third-party trademark</td></tr>
+          <tr><td class="term">A label nickname on its own (KLOW)</td><td class="term">KLOW with every component and its amount alongside</td><td>A name printed on the vial label may be the display name, never explained or used alone</td></tr>
           <tr><td class="term">Shop by goal</td><td class="term">Browse by composition</td><td>Goal = intended use</td></tr>
           <tr><td class="term">Dosage / protocol guidance</td><td class="term">Decline outright</td><td>Directs human administration</td></tr>
           <tr><td class="term">Reconstitution-to-injection steps</td><td class="term">Handling &amp; storage only</td><td>Directs human administration</td></tr>
-          <tr><td class="term">"Purity &gt;99% HPLC verified"</td><td class="term">Per-lot figure from the COA</td><td>Blanket claim with no document behind it</td></tr>
+          <tr><td class="term">"Purity &gt;99% HPLC verified", a lot's own purity figure</td><td class="term">The approved lot statement for the lot on sale</td><td>Testing is claimed against the ≥99% specification, only with a certificate on file; lot figures stay internal</td></tr>
+          <tr><td class="term">"Every batch tested", "all products tested"</td><td class="term">Per product, per lot</td><td>Only the lot on sale with a certificate on file may carry a testing claim</td></tr>
+          <tr><td class="term">A published COA or COA link</td><td class="term">"Available on request"</td><td>Certificates are not published</td></tr>
         </tbody>
       </table>
     </div>
@@ -673,8 +676,11 @@ footer{padding-block:var(--s7) 0; border-top:1px solid var(--rule); display:flex
         <p class="note" style="font-size:13px">Two approved, interchangeable lines: the first is the site default, the second is printed on the vial labels. 10 px / +0.16em — Navy Ink on the cream website, Gold Highlight on navy labels. On product pages it sits in the product panel, above the fold; the footer repeats it. No other variants or shortenings.</p>
       </div>
       <div class="panel stack-sm">
-        <p class="eyebrow">Open before launch</p>
-        <p class="note" style="font-size:13px">COA links are blank on all 22 SKUs, and purity is blank on all 22. The COA is what the whole research-use position rests on — a product page with a compliance line and no document behind it is weaker than no page at all. Design the product template with the COA link as a required, prominent element so the gap is visible while it is being filled.</p>
+        <p class="eyebrow">Testing statement — chosen by the lot on sale</p>
+        <p class="note" style="font-size:13px"><strong>Purity and identity certificate on file:</strong> "This lot has been tested for purity and identity by an independent laboratory against a purity specification of ≥99%. The certificate of analysis is available on request."</p>
+        <p class="note" style="font-size:13px"><strong>Identity and content certificate, no purity figure:</strong> "This lot's identity and content have been tested by an independent laboratory. The certificate of analysis is available on request."</p>
+        <p class="note" style="font-size:13px"><strong>No certificate yet:</strong> "A certificate of analysis is not yet available for the current lot."</p>
+        <p class="note" style="font-size:13px">Product pages show this in Testing &amp; certificates, and mark tested lots "Lot tested". Never a lot-specific purity figure, never a certificate that ships with the product.</p>
       </div>
     </div>
   </div>
@@ -693,8 +699,9 @@ footer{padding-block:var(--s7) 0; border-top:1px solid var(--rule); display:flex
     <li><strong>Gold on the web:</strong> Gold Ink only, for text and borders; no gradient buttons and no glow on the site.</li>
     <li><strong>Imagery:</strong> real vial photographs on an off-white studio background replace the v1.0 navy-gradient render direction.</li>
     <li><strong>Compliance line:</strong> both approved lines documented — site default and label wording.</li>
+    <li><strong>Copy rules:</strong> label nicknames such as KLOW allowed with every component and amount alongside (replacing the "Blend B-1" naming); testing claimed per lot with the three approved statements, certificates available on request and not published; the v1.0 "open before launch" note retired.</li>
   </ul>
-  <p class="note" style="font-size:13px">Rule detail and dates live in <span class="mono">seeds/09_brand.yaml</span> (BR-TYPE, BR-COLOUR, BR-MARK, BR-IMAGERY, BR-COMPLIANCE-LINE). Approved by Jett, 2 Dec 2026.</p>
+  <p class="note" style="font-size:13px">Rule detail and dates live in <span class="mono">seeds/09_brand.yaml</span> (BR-TYPE, BR-COLOUR, BR-MARK, BR-IMAGERY, BR-COMPLIANCE-LINE, BR-CATEGORIES, BR-COA-STATEMENT). Approved by Jett, 2 Dec 2026.</p>
 </section>
 
 <footer>
