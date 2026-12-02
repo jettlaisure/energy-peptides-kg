@@ -3,8 +3,8 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site } from '../lib/catalog';
-interface Props { homeTheme?: 'cream'; title: string; description?: string; canonical?: string; ogImage?: string }
-const { homeTheme, title, description = `${site.brand}: research peptides, independently tested lots, certificates on request. ${site.compliance_line}.`, canonical, ogImage } = Astro.props;
+interface Props { title: string; description?: string; canonical?: string; ogImage?: string }
+const { title, description = `${site.brand}: research peptides, independently tested lots, certificates on request. ${site.compliance_line}.`, canonical, ogImage } = Astro.props;
 const fullTitle = title.includes(site.brand) ? title : `${title} | ${site.brand}`;
 const url = canonical ?? new URL(Astro.url.pathname, Astro.site).toString();
 // Share cards are 1200x630 JPEGs built by render/og_cards.py — the product WebPs are the wrong
@@ -60,10 +60,12 @@ const org = {
     <link rel="preload" href="/fonts/satoshi-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/satoshi-700.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/satoshi-900.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/playfair-display-900.woff2" as="font" type="font/woff2" crossorigin />
     <script type="application/ld+json" set:html={JSON.stringify(org)} />
     <slot name="head" />
   </head>
-  <body class:list={{ 'home-cream': homeTheme === 'cream' }}>
+  <body>
     <Header />
     <main id="main"><slot /></main>
     <Footer />

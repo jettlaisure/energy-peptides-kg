@@ -9,8 +9,7 @@ const compounds = families.filter((f) => f.category !== 'accessory')
   .sort((a, b) => Number(familyStock(b).cls === 'chip-on') - Number(familyStock(a).cls === 'chip-on'));
 const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].includes(f.id));
 ---
-<Base homeTheme="cream" title={`${site.brand} | Research peptides and laboratory compounds`}>
-  <link slot="head" rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin />
+<Base title={`${site.brand} | Research peptides and laboratory compounds`}>
   <div class="landing">
     <section class="hero-wrap">
       <div class="hero container">
@@ -98,7 +97,6 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
   }
 </script>
 <style>
-  @font-face { font-family: 'Playfair Display'; font-style: normal; font-weight: 900; font-display: swap; src: url('/fonts/playfair-display-900.woff2') format('woff2'); }
   /* Cream and navy homepage direction. */
   .landing { background: var(--void); }
   .light-surface {
@@ -198,7 +196,6 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
 </style>
 
 <style>
-  @font-face { font-family: 'Manrope'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('/fonts/manrope-variable.ttf') format('truetype'); }
   .landing { --sans: 'Manrope', 'Helvetica Neue', Arial, sans-serif; font-family: var(--sans); }
   .hero-wrap { color-scheme: light; background: #F4F0E7; color: #11162A; --text: #11162A; --text-dim: #555B67; --gold: #11162A; }
   .hero { display: flex; flex-direction: column; justify-content: center; gap: 0; min-height: min(820px, calc(100svh - 84px)); padding-block: 42px 34px; }
