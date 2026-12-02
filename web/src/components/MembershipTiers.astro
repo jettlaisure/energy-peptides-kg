@@ -18,27 +18,32 @@ const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
         {i === 1 && <li>Status held for 12 months once earned</li>}
         {i === 0 && <li>No sign-up or membership fee</li>}
       </ul>
-      <a href="/membership/">{level.name} membership details</a>
+      <a href="/membership/">{level.name} membership details <span aria-hidden="true">→</span></a>
     </article>
   ))}
 </div>
 <style>
-  .tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-  .tier { padding: 28px; border: 1px solid #42516a; border-top: 2px solid var(--gold); display: flex; flex-direction: column; color: #eef2f9; background: var(--navy-lift); border-radius: 3px; }
-  .graphite { background: #2b2f34; border-color: #585b5f; border-top-color: var(--gold); }
-  .black { background: #0b0b0c; border-color: #655739; border-top-color: var(--seedpearl); }
-  .tier-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-  .eyebrow { color: var(--seedpearl); font-size: 9px; letter-spacing: .12em; }
-  .tier-number { color: #a9aeb5; font-size: 11px; }
-  h3 { font-size: 30px; font-weight: 500; letter-spacing: -.04em; margin-top: 30px; }
-  .threshold { color: #bac4d3; font-size: 12px; margin-top: 4px; }
-  .tier-benefit { min-height: 130px; padding-block: 28px 24px; display: grid; align-content: start; gap: 4px; }
-  .tier-benefit strong { font-size: 38px; font-weight: 500; line-height: 1.1; letter-spacing: -.04em; color: var(--seedpearl); }
-  .tier-benefit span { color: #d7dce5; font-size: 12px; }
-  ul { list-style: none; padding: 22px 0 26px; margin: 0; border-top: 1px solid #ffffff26; display: grid; gap: 12px; }
-  li { font-size: 12px; line-height: 1.55; display: flex; gap: 10px; color: #d7dce5; }
-  li::before { content: '✓'; color: var(--seedpearl); }
-  a { margin-top: auto; padding-top: 14px; min-height: 44px; border-top: 1px solid #ffffff26; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--seedpearl); }
-  @media (max-width: 900px) { .tier { padding: 22px; } }
-  @media (max-width: 767px) { .tiers { grid-template-columns: 1fr; } .tier { padding: 26px; } h3 { margin-top: 20px; } .tier-benefit { min-height: auto; } }
+  /* Navy, Graphite and Black cards echo the label colours (status only, never contents). Restyled 2026-12-02 for
+     legibility: larger labels and lists, plain rule bullets, one gold accent line per card. */
+  .tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tier { padding: 32px 28px 24px; border: 1px solid rgba(255, 255, 255, .12); border-top: 2px solid var(--gold); display: flex; flex-direction: column; color: var(--text); background: var(--navy-lift); border-radius: var(--radius); }
+  .graphite { background: #2b2f34; }
+  .black { background: #0b0b0c; border-top-color: var(--seedpearl); }
+  .tier-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .eyebrow { color: var(--seedpearl); font-size: 11px; letter-spacing: .14em; }
+  .tier-number { color: var(--text-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 34px; font-weight: 800; letter-spacing: -.045em; line-height: 1.05; margin-top: 28px; color: var(--text); }
+  .threshold { color: var(--text-dim); font-size: 14px; margin-top: 6px; }
+  .tier-benefit { min-height: 128px; padding-block: 28px 24px; display: grid; align-content: start; gap: 6px; }
+  .tier-benefit strong { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -.05em; color: var(--seedpearl); }
+  .tier-benefit span { color: var(--text-dim); font-size: 14px; line-height: 1.5; }
+  ul { list-style: none; padding: 22px 0 24px; margin: 0; border-top: 1px solid rgba(255, 255, 255, .14); display: grid; gap: 12px; }
+  li { font-size: 14px; line-height: 1.55; display: flex; gap: 12px; color: var(--text); }
+  li::before { content: ""; flex: 0 0 10px; height: 1px; margin-top: .8em; background: var(--gold); }
+  a { margin-top: auto; padding-top: 16px; min-height: 48px; border-top: 1px solid rgba(255, 255, 255, .14); display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; }
+  a span { color: var(--seedpearl); transition: transform .2s; }
+  a:hover { text-decoration: none; }
+  a:hover span { transform: translateX(3px); }
+  @media (max-width: 900px) { .tier { padding: 26px 22px 20px; } .tier-benefit strong { font-size: 38px; } }
+  @media (max-width: 767px) { .tiers { grid-template-columns: 1fr; } h3 { margin-top: 20px; } .tier-benefit { min-height: auto; } }
 </style>

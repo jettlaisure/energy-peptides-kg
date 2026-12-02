@@ -44,34 +44,38 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
       <div class="container section membership-section">
         <div class="section-head">
           <div class="stack"><p class="eyebrow">Energy Peptides membership</p><h2 class="t-section" id="membership-title">Membership pricing</h2><p>Membership is based on your orders over 12 months. There is no sign-up or annual fee.</p></div>
-          <a class="text-link" href="/membership/">How membership works</a>
+          <a class="text-link" href="/membership/">How membership works <span aria-hidden="true">→</span></a>
         </div>
         <MembershipTiers />
-        <div class="membership-foot"><p>Your label reflects your status. The compound, lot and documentation stay the same at every level.</p><a class="text-link" href="/products/">Browse products</a></div>
+        <div class="membership-foot"><p>Your label reflects your status. The compound, lot and documentation stay the same at every level.</p><a class="text-link" href="/products/">Browse products <span aria-hidden="true">→</span></a></div>
       </div>
     </section>
 
     <div class="light-surface">
     <section class="section container composition">
-      <h2 class="t-section">Composition and specifications</h2>
-      <div class="composition-intro"><p class="dim">Browse by composition, with amounts and specifications on every product.</p><a class="text-link" href="/products/">Browse by composition</a></div>
+      <div class="stack"><p class="eyebrow">Catalog</p><h2 class="t-section">Composition and specifications</h2></div>
+      <div class="composition-intro"><p class="dim">Browse by composition, with amounts and specifications on every product.</p><a class="text-link" href="/products/">Browse by composition <span aria-hidden="true">→</span></a></div>
     </section>
 
     </div>
 
     <section class="quality-wrap" id="quality">
       <div class="section container quality">
-        <header class="quality-intro"><p class="eyebrow">Our standards</p><h2 class="t-section">Testing and<br /><span class="dim">lot documentation</span></h2><p class="dim">{site.testing_line}</p><a class="text-link" href="/faq/#FAQ-3">How testing is documented</a></header>
-        <div class="quality-content">
-          <div class="purity"><span class="purity-number">COA</span><div><h3>Review the certificate for your lot</h3><p>Contact us with the product you are considering to request the certificate on file. If a certificate is not available, the product page says so.</p><a class="text-link" href="/contact/">Request a certificate</a></div></div>
-          <div class="quality-notes"><div><h3>Sealed & carefully stored</h3><p>Lyophilized powder in sealed vials, stored at −20 °C before dispatch.</p><a href="/faq/">Handling and storage guidance</a></div><div><h3>Exclusively for research</h3><p>Every product is sold for laboratory research. Purchasers attest to this at checkout.</p><a href="/legal/research-use-only/">Read the policy</a></div></div>
+        <header class="section-head quality-intro">
+          <div class="stack"><p class="eyebrow">Our standards</p><h2 class="t-section">Testing and <span class="dim">lot documentation</span></h2><p>{site.testing_line}</p></div>
+          <a class="text-link" href="/faq/#FAQ-3">How testing is documented <span aria-hidden="true">→</span></a>
+        </header>
+        <div class="quality-points">
+          <div class="point"><p class="point-label">01 · Certificates</p><h3>Review the certificate for your lot</h3><p>Contact us with the product you are considering to request the certificate on file. If a certificate is not available, the product page says so.</p><a class="text-link" href="/contact/">Request a certificate <span aria-hidden="true">→</span></a></div>
+          <div class="point"><p class="point-label">02 · Storage</p><h3>Sealed & carefully stored</h3><p>Lyophilized powder in sealed vials, stored at −20 °C before dispatch.</p><a class="text-link" href="/faq/">Handling and storage guidance <span aria-hidden="true">→</span></a></div>
+          <div class="point"><p class="point-label">03 · Research use</p><h3>Exclusively for research</h3><p>Every product is sold for laboratory research. Purchasers attest to this at checkout.</p><a class="text-link" href="/legal/research-use-only/">Read the policy <span aria-hidden="true">→</span></a></div>
         </div>
       </div>
     </section>
 
-    <div class="light-surface">
+    <div class="light-surface questions-wrap">
     <section class="section container questions">
-      <header class="questions-intro"><h2 class="t-section">Frequently asked<br /><span class="dim">questions</span></h2><p class="dim">Testing, handling, and research-use requirements, in one place.</p><a class="text-link" href="/faq/">Visit the FAQ</a></header>
+      <header class="questions-intro"><p class="eyebrow">FAQ</p><h2 class="t-section">Frequently asked <span class="dim">questions</span></h2><p class="dim">Testing, handling, and research-use requirements, in one place.</p><a class="text-link" href="/faq/">Visit the FAQ <span aria-hidden="true">→</span></a></header>
       <FaqList items={faqPreview} />
     </section>
     </div>
@@ -229,5 +233,52 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
     .trust-strip > div { flex-direction: row; align-items: center; gap: 16px; }
     .trust-strip strong { width: 100px; }
     .membership-section .section-head, .membership-foot { align-items: start; flex-direction: column; gap: 20px; }
+  }
+</style>
+
+<style>
+  /* Below the product cards (2026-12-02): one section pattern — Gold Ink eyebrow, ExtraBold heading with a dim
+     second phrase, dim intro, arrow text link — on alternating cream and paper, with the navy membership band. */
+  .landing .section-head .eyebrow, .composition .eyebrow, .questions .eyebrow { color: var(--gold); }
+  .landing .t-section .dim { color: var(--text-dim); }
+  .text-link { gap: 12px; text-decoration: none; border-bottom: 1px solid currentColor; min-height: 0; padding-bottom: 4px; align-self: start; justify-self: start; width: fit-content; flex-shrink: 0; }
+  .text-link > span { color: inherit; font-size: 15px; }
+  .text-link:hover { text-decoration: none; }
+
+  .membership-wrap { background: var(--void); border-block: 1px solid #0b0f1d; }
+  .membership-section { padding-block: 112px; }
+  .membership-section .section-head { margin-bottom: 40px; align-items: end; }
+  .membership-section .section-head p { color: var(--text-dim); font-size: 15px; max-width: 46ch; }
+  .membership-foot { border-top: 1px solid rgba(255, 255, 255, .12); margin-top: 32px; padding-top: 24px; }
+  .membership-foot p { font-size: 14px; }
+
+  .light-surface:has(.composition) { background: var(--paper); }
+  .landing .composition { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: end; padding-block: 72px; }
+  .composition-intro { display: grid; gap: 20px; justify-items: start; }
+  .composition-intro p { font-size: 15px; max-width: 42ch; }
+
+  .quality-wrap { background: var(--void); border-block: var(--hairline); }
+  .quality { display: block; padding-block: 112px; }
+  .quality-intro { display: flex; align-items: end; justify-content: space-between; gap: 40px; margin-bottom: 48px; }
+  .quality-intro p { font-size: 15px; max-width: 58ch; color: var(--text-dim); }
+  .quality-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  .point { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; border-top: 1px solid var(--text); }
+  .point-label { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  .point h3 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; margin: 0; }
+  .point p:not(.point-label) { color: var(--text-dim); font-size: 14px; line-height: 1.7; max-width: 40ch; }
+  .point .text-link { margin-top: auto; font-size: 13px; }
+
+  .questions-wrap { background: var(--paper); }
+  .questions { padding-block: 112px; }
+  .questions-intro { display: grid; gap: 20px; align-content: start; }
+  .questions-intro p { font-size: 15px; max-width: 32ch; }
+  .questions :global(details.faq summary) { padding-block: 4px; }
+  .questions :global(.q) { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+
+  @media (max-width: 900px) { .quality-points { grid-template-columns: 1fr; gap: 32px; } }
+  @media (max-width: 767px) {
+    .membership-section, .quality, .questions { padding-block: 72px; }
+    .landing .composition { grid-template-columns: 1fr; gap: 24px; padding-block: 56px; }
+    .quality-intro { flex-direction: column; align-items: start; gap: 20px; margin-bottom: 32px; }
   }
 </style>
