@@ -1,5 +1,5 @@
 ---
-/* Product card (2026-12-02): the studio photo in a plain panel, an uppercase composition eyebrow, the amounts as small tiles like the amount options,
+/* Product card (2026-12-02): on the hero's cream, the vial with its studio background lifted away, an uppercase composition eyebrow, the amounts as small tiles like the amount options,
    then price, stock and a quiet link. One card per product; the link opens the product page.
    Hover (fine pointers, motion allowed): the card tilts towards the pointer and lifts slightly, the photo sits
    deeper with a slow zoom and the text floats above it, then everything settles back. No drop shadow (BR-LAYOUT). */
@@ -41,18 +41,20 @@ const tested = f.variants.every((v) => v.lot_tested);
   </div>
 </article>
 <style>
-  .pc { --rx: 0deg; --ry: 0deg; --lift: 1;
-    position: relative; display: flex; flex-direction: column; min-width: 0; background: transparent;
+  .pc { --rx: 0deg; --ry: 0deg; --lift: 1; --card: #F4F0E7;   /* the homepage hero's cream, against paper sections */
+    position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--card);
     border: 1px solid transparent; border-radius: var(--radius); transform-style: preserve-3d;
     transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--lift));
     transition: transform .45s cubic-bezier(.2, .8, .2, 1), border-color .2s, background-color .2s; }
   .pc[hidden] { display: none; }
-  .pc:hover, .pc:focus-within { border-color: var(--rule); background: var(--paper); z-index: 1; }
+  .pc:hover, .pc:focus-within { border-color: var(--rule); z-index: 1; }
   .pc.tilting { transition: transform .1s ease-out, border-color .2s, background-color .2s; }
 
-  /* The approved studio square in a plain panel; it sits behind the text and zooms slowly on hover. */
-  .media { display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; background: #ECEBE7; transform: translateZ(0); }
-  .media img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.02); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+  /* The approved studio square with its background removed in the browser: #ep-photo-lift (Base.astro) turns the
+     near-white backdrop pure white, and multiply then shows the card's cream through it and through the glass.
+     The label, cap, powder and floor shadow keep their tones. Sits behind the text and zooms slowly on hover. */
+  .media { display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; background: var(--card); transform: translateZ(0); }
+  .media img { width: 100%; height: 100%; object-fit: cover; display: block; filter: url(#ep-photo-lift); mix-blend-mode: multiply; transform: scale(1.02); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
   .pc:hover .media img { transform: scale(1.08); }
   .media :global(.vial) { border: 0; border-radius: 0; }
   .body { transform: translateZ(28px); }
