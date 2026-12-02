@@ -1,12 +1,11 @@
 ---
-import Lockup from './Lockup.astro';
 import { site } from '../lib/catalog';
 const year = new Date().getFullYear();
 ---
-<footer class:list={['site-footer', { 'home-footer': Astro.url.pathname === '/' }]}>
+<footer class="site-footer">
   <div class="container grid">
     <div class="stack">
-      <a class="footer-brand" href="/" aria-label="Energy Peptides home"><Lockup height={38} /></a>
+      <a class="footer-brand" href="/" aria-label="Energy Peptides home"><span class="wordmark">Energy Peptides</span></a>
       <p class="dim t-small">Research peptides and laboratory compounds, with independently tested lots and certificates on request. Ships within the {site.ships_to.replace(' only', '')}.</p>
     </div>
     <div>
@@ -36,15 +35,24 @@ const year = new Date().getFullYear();
   </div>
 </footer>
 <style>
-  .site-footer { margin-top: var(--section); background: var(--void); border-top: var(--hairline); padding-block: var(--s8) var(--s6); }
-  .home-footer { margin-top: 0; }
+  /* Cream and navy, matching the site header (2026-12-02). No top margin: pages end in their own
+     surface, and a margin would show the navy body as a strip above the footer. */
+  .site-footer {
+    --void: #F4F0E7; --text: #11162A; --text-dim: #444C5B; --text-faint: #555B67; --steel: #444C5B; --rule: #D9D6CE; --hairline: 1px solid var(--rule);
+    margin-top: 0; background: #F4F0E7; color: #11162A; border-top: var(--hairline); padding-block: var(--s8) var(--s6);
+    font-family: 'Manrope', 'Helvetica Neue', Arial, sans-serif;
+  }
+  .site-footer :global(:focus-visible) { outline-color: #11162A; }
   .grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: var(--s8); }
-  .footer-brand { display: inline-flex; width: fit-content; margin-bottom: 8px; }
-  .stack > p { max-width: 38ch; }
-  ul a { display: inline-block; padding-block: 4px; }
+  .footer-brand { display: inline-flex; width: fit-content; margin-bottom: 8px; text-decoration: none; }
+  .wordmark { font-family: 'Playfair Display', Georgia, serif; font-weight: 900; font-size: 34px; letter-spacing: -.06em; line-height: 1; color: #11162A; }
+  .stack > p { max-width: 38ch; color: var(--text-dim); }
+  .eyebrow { color: var(--text); font-weight: 600; }
   ul { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); }
-  ul a { color: var(--text-dim); font-size: 14px; }
-  ul a:hover { color: var(--text); }
+  ul a { display: inline-block; padding-block: 4px; color: var(--text-dim); font-size: 14px; border-bottom: 1px solid transparent; text-decoration: none; }
+  ul a:hover { color: var(--text); border-bottom-color: #11162A; }
   .legal { border-top: var(--hairline); margin-top: var(--s7); padding-top: var(--s5); display: grid; gap: var(--s3); }
-  @media (max-width: 720px) { .grid { grid-template-columns: 1fr 1fr; gap: 32px 24px; } .grid > .stack { grid-column: 1 / -1; } }
+  .legal .compliance { color: #11162A; }        /* BR-COMPLIANCE-LINE: Brand Navy on a light ground */
+  .legal .faint { color: var(--text-faint); }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr 1fr; gap: 32px 24px; } .grid > .stack { grid-column: 1 / -1; } .wordmark { font-size: 30px; } }
 </style>
