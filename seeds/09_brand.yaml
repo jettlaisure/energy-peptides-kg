@@ -1,7 +1,8 @@
-# Brand rules distilled from the Energy Peptides Brand Reference v1.0 (inbox/brand.html, issued 10 Sept 2026).
+# Brand rules distilled from the Energy Peptides Brand Reference (inbox/brand.html): v1.0 issued 10 Sept 2026,
+# v2.0 issued 2 Dec 2026 (cream-and-navy website, Manrope, Playfair wordmark; packaging unchanged).
 # The reference document is authoritative; these rules are what agents check copy and layouts against.
 type: BrandRule
-source: inbox/brand.html (Brand Reference v1.0, 2026-09-10)
+source: inbox/brand.html (Brand Reference v2.0, 2026-12-02; v1.0 2026-09-10)
 confidence: high
 items:
   - name: BR-TONE

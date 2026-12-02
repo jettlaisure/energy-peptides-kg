@@ -31,7 +31,7 @@ This repo is the company's memory and its playbook. Read this file, then use the
   `web/README.md`. Label and card colour mark status only; never imply better contents at a higher level.
 - Just-in-time SKUs (`fulfilment: just_in_time`, cap: kit cost minus one sale ≤ $120) sell at zero on hand; a paid order
   alerts the owner (`web/src/server/alerts.ts`) to buy the kit at Monārch, record the lot with `/inventory`, then ship.
-- Brand: `inbox/brand.html` is the authoritative Brand Reference v1.0; tokens in `web/src/styles/tokens.css`, rules in
+- Brand: `inbox/brand.html` is the authoritative Brand Reference v2.0 (2 Dec 2026); tokens in `web/src/styles/tokens.css`, rules in
   `seeds/09_brand.yaml`. Since 2026-12-02 the site is cream + navy ink in Manrope (palette in tokens.css; .theme-dark
   for deliberate navy bands), with the Playfair wordmark ('EP' header, 'Energy Peptides' footer/hero) in place of the
   lockup (BR-TYPE, BR-COLOUR, BR-MARK). Gold only as Gold Ink on light. Browse by composition class, never by use or goal.
