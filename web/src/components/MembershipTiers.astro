@@ -6,7 +6,7 @@ const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 ---
 <div class="tiers">
   {levels.map((level, i) => (
-    <article class:list={['tier', level.name.toLowerCase()]}>
+    <article class:list={['tier', 'theme-dark', level.name.toLowerCase()]}>
       <div class="tier-top"><span class="eyebrow">{i === 0 ? 'Standard pricing' : i === 1 ? 'Member pricing' : 'Member pricing'}</span><span class="tier-number" aria-hidden="true">0{i + 1}</span></div>
       <h3>{level.name}</h3>
       <p class="threshold">{level.min_usd ? `${usd(level.min_usd)} in 12 months` : 'Included with your first order'}</p>

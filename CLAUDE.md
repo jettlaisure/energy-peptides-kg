@@ -32,9 +32,9 @@ This repo is the company's memory and its playbook. Read this file, then use the
 - Just-in-time SKUs (`fulfilment: just_in_time`, cap: kit cost minus one sale ≤ $120) sell at zero on hand; a paid order
   alerts the owner (`web/src/server/alerts.ts`) to buy the kit at Monārch, record the lot with `/inventory`, then ship.
 - Brand: `inbox/brand.html` is the authoritative Brand Reference v1.0; tokens in `web/src/styles/tokens.css`, rules in
-  `seeds/09_brand.yaml`. Dark-ground navy + gold, Satoshi only, browse by composition class, never by use or goal.
-  Exceptions (2026-12-02): the site header and footer (every page) and the homepage hero are cream + navy ink with the
-  Playfair wordmark ('EP' header, 'Energy Peptides' footer/hero) and Manrope text (BR-TYPE, BR-COLOUR, BR-MARK).
+  `seeds/09_brand.yaml`. Since 2026-12-02 the site is cream + navy ink in Manrope (palette in tokens.css; .theme-dark
+  for deliberate navy bands), with the Playfair wordmark ('EP' header, 'Energy Peptides' footer/hero) in place of the
+  lockup (BR-TYPE, BR-COLOUR, BR-MARK). Gold only as Gold Ink on light. Browse by composition class, never by use or goal.
   Compliance line verbatim, either of two approved lines: 'For Research Use Only — Not for Human Consumption' (site)
   or 'For Research Use Only - Not for Human Use' (labels). Label nicknames (KLOW) only with components + amounts.
   Certificates are not published. Testing is claimed per product, only for a lot with a certificate on file (CR-COA-LINK); never 'every batch'. Copy comes from Claims/FAQs.

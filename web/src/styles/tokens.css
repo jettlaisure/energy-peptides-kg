@@ -1,37 +1,40 @@
-/* Energy Peptides — website palette: Midnight + Seedpearl, approved by Jett.
-   Midnight anchors the identity; soft white supports shopping, gold is a restrained brand detail. */
+/* Energy Peptides — website palette (2026-12-02, per Jett): the cream-and-navy of the site header, homepage
+   hero and footer is the base for every page. Navy is a band, not the ground: use .theme-dark for a
+   section that should stay dark (the homepage membership band, the membership tier cards). */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   /* surface */
-  --void: #11162A;
-  --navy: #11162A;
-  --navy-lift: #1B2238;
-  --rule: #343B50;
-  --rule-soft: #282F43;
+  --void: #F4F0E7;                           /* cream: page ground, as the header and hero */
+  --navy: #F4F0E7;
+  --navy-lift: #ECE7DB;                      /* raised panels on cream */
+  --rule: #D9D6CE;
+  --rule-soft: #E4E0D6;
   --paper: #FAF9F6;
+  --ink: #11162A;                            /* brand navy, for text and dark fills */
+  --ink-lift: #22304D;
   /* brand */
-  --seedpearl: #E6DAC4;
-  --seedpearl-hover: #F1E8D8;
-  --gold-hi: #F0D48A;
-  --gold: #D4AF5F;
+  --seedpearl: #11162A;                      /* accent text = navy ink on cream */
+  --seedpearl-hover: #22304D;
+  --gold-hi: #8A6410;
+  --gold: #8A6410;                           /* on cream, gold is Gold Ink only (BR-COLOUR) */
   --gold-lo: #B8860B;
   --gold-ink: #8A6410;                       /* the only gold for text on light surfaces */
   --gold-grad: linear-gradient(135deg, #F5E3B0, #D9B96B 42%, #C39A45 72%, #B8860B);
-  --steel: #A5ABBA;
-  --powder: #D2D5DF;                         /* spec values, figures */
-  /* text on navy */
-  --text: #F7F4EE;
-  --text-dim: #B9BBC5;
-  --text-faint: #9297A7;
+  --steel: #555B67;
+  --powder: #11162A;                         /* spec values, figures */
+  /* text on cream */
+  --text: #11162A;
+  --text-dim: #4D5869;
+  --text-faint: #5D6776;
   /* text on paper */
   --paper-text: #11162A;
   --paper-dim: #535867;
   --paper-rule: #DDDAD2;
   --paper-field: #FFFFFF;
   /* one semantic colour for form errors only */
-  --danger: #E8A3A3;
-  /* type */
-  --sans: "Satoshi", "Helvetica Neue", Arial, sans-serif;
+  --danger: #B42318;
+  /* type: Manrope, as the header and hero; Playfair Display only for the wordmarks */
+  --sans: "Manrope", "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   /* space — 4px base */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px; --s10: 128px;
@@ -48,3 +51,26 @@
   --section-sm: var(--s8);
 }
 @media (max-width: 720px) { :root { --gutter: 20px; --section: var(--s8); --section-sm: var(--s7); } }
+
+/* A section that stays dark on the cream site: the previous Midnight + Seedpearl palette. */
+.theme-dark {
+  color-scheme: dark;
+  --void: #11162A;
+  --navy: #11162A;
+  --navy-lift: #1B2238;
+  --rule: #343B50;
+  --rule-soft: #282F43;
+  --hairline: 1px solid var(--rule);
+  --seedpearl: #E6DAC4;
+  --seedpearl-hover: #F1E8D8;
+  --gold-hi: #F0D48A;
+  --gold: #D4AF5F;
+  --steel: #A5ABBA;
+  --powder: #D2D5DF;
+  --text: #F7F4EE;
+  --text-dim: #B9BBC5;
+  --text-faint: #9297A7;
+  --danger: #E8A3A3;
+  background: var(--void);
+  color: var(--text);
+}

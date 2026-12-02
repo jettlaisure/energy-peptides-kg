@@ -53,8 +53,8 @@ p { margin: 0; }
 .btn:hover { text-decoration: none; }
 .btn-primary { background: transparent; border-color: var(--gold); color: var(--gold); font-weight: 700; }
 .btn-primary:hover { background: transparent; border-color: var(--seedpearl); color: var(--seedpearl); box-shadow: none; }
-.paper .btn-primary { background: var(--navy); color: var(--paper); border-color: var(--navy); }
-.paper .btn-primary:hover { background: var(--navy-lift); color: var(--paper); border-color: var(--navy-lift); }
+.paper .btn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.paper .btn-primary:hover { background: var(--ink-lift); color: var(--paper); border-color: var(--ink-lift); }
 .btn-secondary { background: transparent; border-color: var(--gold); color: var(--seedpearl); }
 .btn-secondary:hover { border-color: var(--seedpearl); }
 .paper .btn-secondary { color: var(--gold-ink); border-color: var(--gold-ink); }   /* gold text on light = Gold Ink only (BR-COLOUR) */
@@ -99,7 +99,7 @@ details.faq .answer { color: var(--text-dim); max-width: var(--measure); padding
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 13px; font-weight: 500; color: var(--paper-dim); }
 .field input, .field select { font: inherit; color: var(--paper-text); background: var(--paper-field); border: 1px solid var(--paper-rule); border-radius: var(--radius-sm); padding: 11px 12px; width: 100%; }
-.field input:focus, .field select:focus { border-color: var(--navy); outline: 2px solid var(--seedpearl); outline-offset: 1px; }
+.field input:focus, .field select:focus { border-color: var(--ink); outline: 2px solid var(--seedpearl); outline-offset: 1px; }
 .field .hint { font-size: 12px; color: var(--paper-dim); }
 .grid-2 { display: grid; gap: var(--s4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } .section-head { flex-direction: column; align-items: start; } }
