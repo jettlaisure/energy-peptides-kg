@@ -1,5 +1,8 @@
 ---
-import { money, familyStock, familyPrice, amountsLabel, compositionLine, type Family } from '../lib/catalog';
+/* Product card, styled after the product page hero (2026-12-02): the studio photo blended into the page with
+   feathered edges, an uppercase composition eyebrow, the amounts as small tiles like the amount options,
+   then price, stock and a quiet link. One card per product; the link opens the product page. */
+import { money, cents, sizeLabel, isAvailable, familyStock, familyPrice, amountsLabel, compositionLine, type Family } from '../lib/catalog';
 import VialArt from './VialArt.astro';
 interface Props { family: Family }
 const { family: f } = Astro.props;
@@ -14,46 +17,60 @@ const tested = f.variants.every((v) => v.lot_tested);
 <article class="pc" data-product-card data-search={search} data-available={String(stock.cls === 'chip-on')}>
   <a class="media" href={href} tabindex="-1" aria-hidden="true">
     {p.images?.square
-      ? <img src={p.images.square} alt="" width="1600" height="1600" loading="lazy" decoding="async" />   <!-- decorative: the card's own text names the product -->
+      ? <img src={p.images.square} alt="" width="1254" height="1254" loading="lazy" decoding="async" />   <!-- decorative: the card's own text names the product -->
       : <VialArt product={p} />}
   </a>
   <div class="body">
     <p class="eyebrow">{f.composition_class}</p>
-    <h3 class="t-card"><a href={href}><span class="name">{f.name}</span></a></h3>
-    <p class="amounts t-small">{amountsLabel(f)}{f.variants.length > 1 && <span class="dim"> · {f.variants.length} amounts</span>}</p>
-    {compositionLine(p) && <p class="comp t-small value">{compositionLine(p)}</p>}
+    <h3 class="card-title"><a href={href}><span class="name">{f.name}</span></a></h3>
+    {compositionLine(p) && <p class="comp">{compositionLine(p)} <span class="dim">per vial</span></p>}
+    <ul class="amount-tiles" aria-label="Amounts per vial">
+      {f.variants.map((v) => (
+        <li class:list={{ muted: !isAvailable(v) }} title={isAvailable(v) ? `${money(cents(v.price_usd))} per vial` : 'Not available yet'}>
+          {sizeLabel(v)}{!isAvailable(v) && <span class="sr-only"> (not available yet)</span>}
+        </li>
+      ))}
+    </ul>
     {tested && <p class="tested">Lot tested</p>}
     <div class="row">
-      <span class="value price">{price.from && <span class="price-unit">From </span>}{money(price.cents)}<span class="price-unit"> / vial</span></span>
-      <span class:list={['chip', stock.cls]}>{stock.text}</span>
+      <span class="price">{price.from && <span class="unit">From </span>}{money(price.cents)}<span class="unit"> per vial</span></span>
+      <span class:list={['chip', 'stock', stock.cls]}>{stock.text}</span>
     </div>
-    <a class="product-cta" href={href} aria-label={`View ${f.name} specifications`}>View product <span aria-hidden="true">↗</span></a>
+    <a class="product-cta" href={href} aria-label={`View ${f.name} specifications`}>View product <span aria-hidden="true">→</span></a>
   </div>
 </article>
 <style>
-  .pc { display: flex; flex-direction: column; min-width: 0; background: transparent; border: 1px solid transparent; border-radius: 2px; overflow: hidden; transition: background-color .2s, border-color .2s; }
+  .pc { position: relative; display: flex; flex-direction: column; min-width: 0; background: transparent; border: 1px solid transparent; border-radius: var(--radius); transition: border-color .2s, background-color .2s; }
   .pc[hidden] { display: none; }
-  .pc:hover, .pc:focus-within { background: transparent; border-color: var(--rule); }
-  .media { display: block; background: #EFEEEA; overflow: hidden; }
-  .media img { transition: transform .35s; }
-  .pc:hover .media img { transform: scale(1.035); }
-  .media img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; display: block; border-bottom: var(--hairline); }
-  .media :global(.vial) { border: 0; border-radius: 0; border-bottom: var(--hairline); }
-  .body { padding: 20px 12px 12px; display: flex; flex: 1; flex-direction: column; gap: 12px; }
-  .body > .eyebrow { font-size: 12px; letter-spacing: 0; text-transform: none; line-height: 1.5; min-height: 3em; }
-  .product-cta { display: flex; justify-content: space-between; align-items: center; min-height: 44px; border-top: var(--hairline); padding-top: 12px; color: var(--text-dim); font-size: 13px; }
-  .product-cta:hover { color: var(--gold-hi); text-decoration: none; }
-  .product-cta span { color: var(--text-dim); font-size: 20px; transition: transform .2s, color .2s; }
-  .product-cta:hover span { transform: translate(2px, -2px); color: var(--gold-hi); }
-  .price-unit { font-size: 11px; color: var(--text-dim); font-weight: 400; }
-  .chip { font-size: 11px; padding: 4px 0; letter-spacing: 0; border: 0; border-radius: 0; text-transform: none; }
+  .pc:hover, .pc:focus-within { border-color: var(--rule); background: color-mix(in srgb, #fff 35%, transparent); }
+
+  /* As on the product page: the opaque studio square multiplied into the page and feathered at the edges. */
+  .media { display: block; aspect-ratio: 1; overflow: hidden; }
+  .media img { width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: multiply;
+    -webkit-mask-image: radial-gradient(closest-side at 50% 52%, #000 84%, transparent 100%); mask-image: radial-gradient(closest-side at 50% 52%, #000 84%, transparent 100%);
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+  .pc:hover .media img { transform: translateY(-6px); }
+  .media :global(.vial) { border: 0; border-radius: 0; }
+
+  .body { padding: 4px 16px 14px; display: flex; flex: 1; flex-direction: column; gap: 12px; }
+  .body > .eyebrow { font-size: 11px; letter-spacing: .14em; line-height: 1.45; color: var(--text-dim); min-height: 2.9em; }
+  .card-title { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -.025em; }
+  .card-title a { color: var(--text); text-decoration: none; }
+  .card-title a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
   .name { white-space: normal; }
-  h3 a { color: var(--text); }
-  h3 a:hover { text-decoration: none; color: var(--gold-hi); }
-  .amt { font-weight: 400; }
-  .tested { font-size: 11px; color: var(--steel); letter-spacing: .02em; }
-  .comp { font-size: 12px; line-height: 1.4; }
-  .amounts { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 8px; margin-top: auto; }
-  .price { font-size: 18px; font-weight: 500; color: var(--text); }
+  .comp { font-size: 12px; line-height: 1.45; color: var(--text); font-weight: 500; }
+
+  .amount-tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .amount-tiles li { padding: 5px 9px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: #fff; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .amount-tiles li.muted { background: transparent; color: var(--text-faint); font-weight: 500; }
+
+  .tested { font-size: 12px; color: var(--steel); }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 4px; margin-top: auto; }
+  .price { font-size: 20px; font-weight: 500; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .unit { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--text-dim); }
+  .stock { font-size: 11px; padding: 0; border: 0; border-radius: 0; gap: 6px; white-space: nowrap; }
+  .product-cta { display: flex; justify-content: space-between; align-items: center; min-height: 44px; border-top: var(--hairline); padding-top: 10px; color: var(--text); font-size: 13px; font-weight: 500; text-decoration: none; }
+  .product-cta span { font-size: 16px; transition: transform .2s; }
+  .product-cta:hover { text-decoration: none; }
+  .product-cta:hover span { transform: translateX(3px); }
 </style>
