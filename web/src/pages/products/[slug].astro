@@ -3,122 +3,190 @@ import Base from '../../layouts/Base.astro';
 import VialArt from '../../components/VialArt.astro';
 import FaqList from '../../components/FaqList.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
-import { products, productsBySlug, money, cents, sizeLabel, familyName, compositionLine, unitLabel, site, type Product } from '../../lib/catalog';
+import { families, familiesBySlug, productsBySlug, familyOf, money, cents, sizeLabel, compositionLine, unitLabel, amountParam, stockState, isAvailable, site, type Product, type Family } from '../../lib/catalog';
 import { orderingOpen, orderingClosedLine, orderingClosedNote } from '../../lib/ordering';
 import { getCollection, render } from 'astro:content';
 import '../../styles/reading.css';
 
+/* One page per compound (family); each SKU is an amount option on it. Old per-SKU URLs 301 here
+   with ?amount= (astro.config.mjs). Cart, checkout, stock and Kashu stay per SKU. */
 export async function getStaticPaths() {
-  return products.map((p) => ({ params: { slug: p.slug } }));
+  return families.map((f) => ({ params: { slug: f.slug } }));
 }
-const p = productsBySlug.get(Astro.params.slug!)!;
-const copy = (await getCollection('productCopy')).find((e) => e.data.product === p.name || e.id === p.slug);
-const Content = copy ? (await render(copy)).Content : null;
+const f = familiesBySlug.get(Astro.params.slug!)!;
+const p = f.primary;
+const multi = f.variants.length > 1;
+const allCopy = await getCollection('productCopy');
+const vid = (v: Product) => `v-${v.sku.replace(/[^a-z0-9-]/gi, '-')}`;
 
-const cited = p.claims.filter((c) => c.citations.length > 0);
-const plain = p.claims.filter((c) => c.citations.length === 0);
-const related = p.related_slugs.map((s) => productsBySlug.get(s)).filter((x): x is Product => Boolean(x));
-const title = p.page?.title ?? `${p.name} | ${site.brand}`;
-// Testing is claimed per product, only for a lot on sale with a certificate on file (CR-COA-LINK, BR-COA-STATEMENT).
-const puritySpec = p.lot_purity_tested && p.purity_spec ? p.purity_spec.replace('>=', '≥') : null;
-const testingSentence = p.lot_purity_tested
+// Testing is claimed per lot, only for a lot on sale with a certificate on file (CR-COA-LINK, BR-COA-STATEMENT).
+const purityOf = (v: Product) => (v.lot_purity_tested && v.purity_spec ? v.purity_spec.replace('>=', '≥') : null);
+const testingSentence = (v: Product) => v.lot_purity_tested
   ? 'This lot has been tested for purity and identity by an independent laboratory against a purity specification of ≥99%. The certificate of analysis is available on request.'
-  : p.lot_tested
+  : v.lot_tested
     ? "This lot's identity and content have been tested by an independent laboratory. The certificate of analysis is available on request."
     : 'A certificate of analysis is not yet available for the current lot.';
-const description = p.page?.meta_description ?? `${familyName(p)} ${sizeLabel(p)} ${p.form}${puritySpec ? ', lot tested to a ≥99% purity specification' : ''}. ${site.compliance_line}.`;
-const stock = p.status === 'coming_soon' ? { cls: 'chip-off', text: 'Coming soon' } : p.in_stock ? { cls: 'chip-on', text: p.jit_backorder ? 'Available' : 'In stock' } : { cls: 'chip-off', text: 'Out of stock' };
-const inStock = p.in_stock && p.status === 'active';
-const canBuy = inStock && orderingOpen;
-const specRows: [string, string, boolean][] = [];
-for (const c of p.components) {
-  const pre = p.components.length > 1 ? `${c.name} · ` : '';
-  if (c.amount_mg) specRows.push([`${pre}Amount per vial`, `${c.amount_mg} mg`, true]);
-  if (c.sequence) specRows.push([`${pre}Sequence`, c.sequence, false]);
-  if (c.molecular_formula) specRows.push([`${pre}Molecular formula`, c.molecular_formula, false]);
-  if (c.molecular_weight) specRows.push([`${pre}Molecular weight`, `${c.molecular_weight} g/mol`, false]);
-  if (c.cas_number) specRows.push([`${pre}CAS number`, c.cas_number, false]);
-  const kindShown = p.category === 'accessory' ? undefined : c.kind;   // supplies: no 'solvent' label (FAQ-8 / CL-11 change, 2026-10-11)
-  if (c.class || kindShown) specRows.push([`${pre}Composition class`, (c.class ?? kindShown ?? '') as string, false]);
+function specRowsOf(v: Product): [string, string, boolean][] {
+  const rows: [string, string, boolean][] = [];
+  for (const c of v.components) {
+    const pre = v.components.length > 1 ? `${c.name} · ` : '';
+    if (c.amount_mg) rows.push([`${pre}Amount per vial`, `${c.amount_mg} mg`, true]);
+    if (c.sequence) rows.push([`${pre}Sequence`, c.sequence, false]);
+    if (c.molecular_formula) rows.push([`${pre}Molecular formula`, c.molecular_formula, false]);
+    if (c.molecular_weight) rows.push([`${pre}Molecular weight`, `${c.molecular_weight} g/mol`, false]);
+    if (c.cas_number) rows.push([`${pre}CAS number`, c.cas_number, false]);
+    const kindShown = v.category === 'accessory' ? undefined : c.kind;   // supplies: no 'solvent' label (FAQ-8 / CL-11 change, 2026-10-11)
+    if (c.class || kindShown) rows.push([`${pre}Composition class`, (c.class ?? kindShown ?? '') as string, false]);
+  }
+  if (v.size_ml) rows.push(['Volume', `${v.size_ml} ml`, true]);
+  rows.push(['Form', v.form ?? '', false]);
+  const look = [...new Set(v.components.map((c) => c.appearance).filter(Boolean))];
+  if (look.length) rows.push(['Appearance', look.join('; '), false]);
+  if (v.vial_ml) rows.push(['Vial', `${v.vial_ml} mL ${v.vial_glass === 'amber' ? 'amber' : 'clear'} glass`, false]);
+  const ps = purityOf(v);
+  if (ps) rows.push(['Purity specification', ps, true]);
+  rows.push(['SKU', v.sku, false]);
+  return rows;
 }
-if (p.size_ml) specRows.push(['Volume', `${p.size_ml} ml`, true]);
-specRows.push(['Form', p.form ?? '', false]);
-const look = [...new Set(p.components.map((c) => c.appearance).filter(Boolean))];
-if (look.length) specRows.push(['Appearance', look.join('; '), false]);
-if (p.vial_ml) specRows.push(['Vial', `${p.vial_ml} mL ${p.vial_glass === 'amber' ? 'amber' : 'clear'} glass`, false]);
-if (puritySpec) specRows.push(['Purity specification', puritySpec, true]);
-specRows.push(['SKU', p.sku, false]);
-const unverified = p.components.some((c) => c.confidence !== 'high');
+const variants = await Promise.all(f.variants.map(async (v) => {
+  const copy = allCopy.find((e) => e.data.product === v.name || e.id === v.slug);
+  return {
+    v, id: vid(v), amount: amountParam(v), stock: stockState(v), canBuy: isAvailable(v) && orderingOpen,
+    puritySpec: purityOf(v), specRows: specRowsOf(v), Content: copy ? (await render(copy)).Content : null,
+    unverified: v.components.some((c) => c.confidence !== 'high'),
+  };
+}));
+/* Per-amount blocks carry data-v; only the selected amount's blocks show (CSS :has, so it works without JS). */
+const variantCss = multi ? variants.map(({ v, id }) => `.product-surface:has(#${id}:checked) [data-v]:not([data-v="${v.sku}"]){display:none!important}`).join('\n') : '';
+const dv = (v: Product) => (multi ? v.sku : undefined);
+
+const uniq = <T,>(xs: T[], key: (x: T) => string) => [...new Map(xs.map((x) => [key(x), x])).values()];
+const claims = uniq(f.variants.flatMap((v) => v.claims), (c) => c.text);
+const cited = claims.filter((c) => c.citations.length > 0);
+const plain = claims.filter((c) => c.citations.length === 0);
+const faqs = uniq(f.variants.flatMap((v) => v.faqs), (q) => q.id);
+const related = uniq(f.variants.flatMap((v) => v.related_slugs).map((s) => productsBySlug.get(s)).filter((x): x is Product => Boolean(x)).map(familyOf), (x) => x.slug)
+  .filter((x): x is Family => Boolean(x) && x.slug !== f.slug);
+
+const sizes = f.variants.map(sizeLabel);
+const cas = p.components.length === 1 ? p.components[0].cas_number : null;
+const title = !multi && p.page?.title ? p.page.title : `${f.name} | ${site.brand}`;
+const anyPurity = variants.some((x) => x.puritySpec);
+const description = !multi && p.page?.meta_description
+  ? p.page.meta_description
+  : `${f.name} ${multi ? `${sizes.slice(0, -1).join(', ')} or ${sizes.at(-1)}` : sizes[0]} ${p.form} per vial${cas ? `, CAS ${cas}` : ''}${!multi && anyPurity ? ', lot tested to a ≥99% purity specification' : ''}. ${site.compliance_line}.`;
 
 const abs = (path: string) => new URL(path, Astro.site).toString();
+const pageUrl = abs(`/products/${f.slug}/`);
 /* Availability has to match what a visitor can actually do, or the markup is a liability rather
    than an asset: while ordering is closed nothing here can be bought, whatever the ledger says. */
-const availability = orderingOpen && inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
+const offerOf = (v: Product) => ({
+  '@type': 'Offer',
+  url: multi ? `${pageUrl}?amount=${amountParam(v)}` : pageUrl,
+  priceCurrency: site.currency,
+  price: Number(v.price_usd).toFixed(2),
+  availability: orderingOpen && isAvailable(v) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+  seller: { '@id': abs('/#organization') },
+});
+const imagesOf = (v: Product) => [v.images?.square, v.images?.portrait].filter(Boolean).map((s) => abs(s as string));
+const purityProp = (v: Product) => (purityOf(v) ? { additionalProperty: [{ '@type': 'PropertyValue', name: 'Purity specification', value: purityOf(v) }] } : {});
 const ld = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: p.name,
-    sku: p.sku,
-    description,
-    category: p.composition_class,
-    image: [p.images?.square, p.images?.portrait].filter(Boolean).map((s) => abs(s as string)),
-    brand: { '@type': 'Brand', name: site.brand },
-    ...(puritySpec ? { additionalProperty: [{ '@type': 'PropertyValue', name: 'Purity specification', value: puritySpec }] } : {}),
-    offers: {
-      '@type': 'Offer',
-      url: abs(`/products/${p.slug}/`),
-      priceCurrency: site.currency,
-      price: Number(p.price_usd).toFixed(2),
-      availability,
-      seller: { '@id': abs('/#organization') },
-    },
-  },
+  multi
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'ProductGroup',
+        name: f.name,
+        productGroupID: f.slug,
+        url: pageUrl,
+        description,
+        category: f.composition_class,
+        brand: { '@type': 'Brand', name: site.brand },
+        variesBy: 'https://schema.org/size',
+        hasVariant: f.variants.map((v) => ({
+          '@type': 'Product', name: v.name, sku: v.sku, size: sizeLabel(v), image: imagesOf(v), ...purityProp(v), offers: offerOf(v),
+        })),
+      }
+    : {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: p.name,
+        sku: p.sku,
+        description,
+        category: p.composition_class,
+        image: imagesOf(p),
+        brand: { '@type': 'Brand', name: site.brand },
+        ...purityProp(p),
+        offers: offerOf(p),
+      },
   {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Catalog', item: abs('/products/') },
-      { '@type': 'ListItem', position: 2, name: p.composition_class, item: abs(`/products/#${p.composition_slug}`) },
-      { '@type': 'ListItem', position: 3, name: p.name },
+      { '@type': 'ListItem', position: 2, name: f.composition_class, item: abs(`/products/#${f.composition_slug}`) },
+      { '@type': 'ListItem', position: 3, name: f.name },
     ],
   },
 ];
 ---
 <Base title={title} description={description} ogImage={`/og/${p.slug}.jpg`}>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
-  <div class="product-surface">
+  {multi && <style is:inline set:html={variantCss} />}
+  <div class="product-surface" data-product-family={f.slug}>
   <div class="container">
-    <nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/products/">Catalog</a><span class="faint">/</span><a href={`/products/#${p.composition_slug}`}>{p.composition_class}</a></nav>
+    <nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/products/">Catalog</a><span class="faint">/</span><a href={`/products/#${f.composition_slug}`}>{f.composition_class}</a></nav>
     <section class="top">
       <div class="art">
-        {p.images?.square
-          ? <img class="shot" src={p.images.square} alt={p.images_alt?.square ?? ''} width="1254" height="1254" fetchpriority="high" />
-          : <VialArt product={p} size="hero" />}
+        {variants.map(({ v }) => (
+          <div data-v={dv(v)}>
+            {v.images?.square
+              ? <img class="shot" src={v.images.square} alt={v.images_alt?.square ?? ''} width="1254" height="1254" fetchpriority={v === p ? 'high' : undefined} loading={v === p ? undefined : 'lazy'} />
+              : <VialArt product={v} size="hero" />}
+          </div>
+        ))}
       </div>
       <div class="panel buy stack">
-        <h1 class="t-section"><span class="name">{familyName(p)}</span> <span class="dim amt">{sizeLabel(p)}</span></h1>
+        <h1 class="t-section"><span class="name">{f.name}</span>{variants.map(({ v }) => <span class="dim amt" data-v={dv(v)}> {sizeLabel(v)}</span>)}</h1>
         {compositionLine(p) && <p class="comp value">{p.display_name && <span class="dim">{p.components.length}-peptide blend · </span>}{compositionLine(p)} <span class="dim">per vial</span></p>}
         <p class="compliance">{site.compliance_line}</p>
         <p class="t-lede">{p.components.length > 1
           ? `Supplied as a lyophilized powder, all ${p.components.length} peptides together in a single sealed 3 mL vial.`
           : p.components.map((c) => c.summary).filter(Boolean).join(' ')}</p>
-        <div class="price-row">
-          <span class="price-amount"><span class="value price">{money(cents(p.price_usd))}</span><span class="dim t-small">{unitLabel(p)}</span></span>
-          <span class:list={['chip', 'stock-status', stock.cls]}>{stock.text}</span>
-        </div>
-        {p.jit_backorder && <p class="t-small dim">{site.jit_ships_line}</p>}
-        {p.lot_tested && <p class="lot-tested t-small"><a href="#quality">Lot tested{p.lot_tested_us ? ' · independent US laboratory' : ' · independent laboratory'}</a></p>}
-        {orderingOpen
-          ? <form class="add" data-add-to-cart data-sku={p.sku}>
-              <label class="qty"><span class="sr-only">Quantity</span><input type="number" name="qty" min="1" max="20" value="1" inputmode="numeric" /></label>
-              <button class="btn btn-primary" type="submit" disabled={!canBuy}>{canBuy ? 'Add to cart' : stock.text}</button>
-              <span class="added t-small" data-added role="status" aria-live="polite" hidden>Added to your cart. <a href="/cart/">View cart →</a></span>
-            </form>
-          : <div class="add-closed">
-              <p class="t-sub">{orderingClosedLine}</p>
-              <p class="dim t-small">{orderingClosedNote}</p>
-            </div>}
+        {multi && (
+          <fieldset class="amounts" data-amounts>
+            <legend>Amount per vial</legend>
+            <div class="amount-options">
+              {variants.map(({ v, id, amount, stock }) => (
+                <label class:list={['amount', { unavailable: !isAvailable(v) }]} for={id}>
+                  <input class="sr-only" type="radio" name="amount" id={id} value={amount} data-amount={amount} checked={v === p} />
+                  <span class="amount-size">{sizeLabel(v)}</span>
+                  <span class="amount-meta">{money(cents(v.price_usd))}</span>
+                  {!isAvailable(v) && <span class="amount-meta">{stock.text}</span>}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {variants.map(({ v, stock, canBuy }) => (
+          <div class="variant-buy stack" data-v={dv(v)}>
+            <div class="price-row">
+              <span class="price-amount"><span class="value price">{money(cents(v.price_usd))}</span><span class="dim t-small">{unitLabel(v)}</span></span>
+              <span class:list={['chip', 'stock-status', stock.cls]}>{stock.text}</span>
+            </div>
+            {v.jit_backorder && <p class="t-small dim">{site.jit_ships_line}</p>}
+            {v.lot_tested && <p class="lot-tested t-small"><a href="#quality">Lot tested{v.lot_tested_us ? ' · independent US laboratory' : ' · independent laboratory'}</a></p>}
+            {orderingOpen
+              ? <form class="add" data-add-to-cart data-sku={v.sku}>
+                  <label class="qty"><span class="sr-only">Quantity</span><input type="number" name="qty" min="1" max="20" value="1" inputmode="numeric" /></label>
+                  <button class="btn btn-primary" type="submit" disabled={!canBuy}>{canBuy ? 'Add to cart' : stock.text}</button>
+                  <span class="added t-small" data-added role="status" aria-live="polite" hidden>Added to your cart. <a href="/cart/">View cart →</a></span>
+                </form>
+              : <div class="add-closed">
+                  <p class="t-sub">{orderingClosedLine}</p>
+                  <p class="dim t-small">{orderingClosedNote}</p>
+                </div>}
+          </div>
+        ))}
         <div class="purchase-details">
           <p>{site.shipping_method} · {money(cents(site.shipping_usd))} US shipping · Free on orders {money(cents(site.free_shipping_over_usd))}+</p>
           <a href="/legal/shipping-returns/">Shipping & returns</a>
@@ -131,38 +199,46 @@ const ld = [
     <nav class="container detail-nav" aria-label="Product information">
       <a href="#specifications">Specifications</a><a href="#quality">Testing & certificates</a>
       {cited.length > 0 && <a href="#research">Research background</a>}
-      {p.faqs.length > 0 && <a href="#faq">Questions</a>}
+      {faqs.length > 0 && <a href="#faq">Questions</a>}
     </nav>
     <section class="body container">
       <div class="main stack">
-        {(plain.length > 0 || Content) && (
+        {(plain.length > 0 || variants.some((x) => x.Content)) && (
           <section class="block">
             <h2 class="t-sub">Overview</h2>
             {plain.map((c) => <p class="claim">{c.text}</p>)}
-            {Content && <div class="measure"><Content /></div>}
+            {variants.map(({ v, Content }) => Content && <div class="measure" data-v={dv(v)}><Content /></div>)}
           </section>
         )}
         <section class="block paper doc" id="specifications">
           <div class="doc-head"><h2 class="t-sub">Specifications</h2></div>
-          <div class="table-wrap"><table class="spec">
-            <tbody>{specRows.map(([k, v, em]) => <tr><th scope="row">{k}</th><td class:list={{ em }}>{v}</td></tr>)}</tbody>
-          </table></div>
-          {unverified && <p class="dim t-small">Reference chemistry values are awaiting final verification.{p.lot_tested && ' The identity of the lot on sale is confirmed by the testing laboratory.'}</p>}
+          {variants.map(({ v, specRows, unverified }) => (
+            <div data-v={dv(v)}>
+              <div class="table-wrap"><table class="spec">
+                <tbody>{specRows.map(([k, val, em]) => <tr><th scope="row">{k}</th><td class:list={{ em }}>{val}</td></tr>)}</tbody>
+              </table></div>
+              {unverified && <p class="dim t-small">Reference chemistry values are awaiting final verification.{v.lot_tested && ' The identity of the lot on sale is confirmed by the testing laboratory.'}</p>}
+            </div>
+          ))}
         </section>
         <section class="block paper doc" id="quality">
           <div class="doc-head"><h2 class="t-sub">Testing & certificates</h2></div>
-          {p.lot_tested ? (
-            <table class="spec"><tbody>
-              {puritySpec && <tr><th scope="row">Purity specification</th><td class="em">{puritySpec}</td></tr>}
-              <tr><th scope="row">Testing</th><td>{p.lot_purity_tested ? 'Purity (HPLC) and identity' : 'Identity and content'}, independent laboratory{p.lot_tested_us ? ' in the US' : ''}</td></tr>
-              <tr><th scope="row">Certificate of analysis</th><td>Available on request · <a href={`mailto:${site.contact_email}?subject=${encodeURIComponent('COA request: ' + p.name)}`}>request</a></td></tr>
-            </tbody></table>
-          ) : (
-            <table class="spec"><tbody>
-              <tr><th scope="row">Certificate of analysis</th><td>Not yet available for the current lot</td></tr>
-            </tbody></table>
-          )}
-          <p class="dim t-small">{testingSentence}</p>
+          {variants.map(({ v, puritySpec }) => (
+            <div data-v={dv(v)}>
+              {v.lot_tested ? (
+                <table class="spec"><tbody>
+                  {puritySpec && <tr><th scope="row">Purity specification</th><td class="em">{puritySpec}</td></tr>}
+                  <tr><th scope="row">Testing</th><td>{v.lot_purity_tested ? 'Purity (HPLC) and identity' : 'Identity and content'}, independent laboratory{v.lot_tested_us ? ' in the US' : ''}</td></tr>
+                  <tr><th scope="row">Certificate of analysis</th><td>Available on request · <a href={`mailto:${site.contact_email}?subject=${encodeURIComponent('COA request: ' + v.name)}`}>request</a></td></tr>
+                </tbody></table>
+              ) : (
+                <table class="spec"><tbody>
+                  <tr><th scope="row">Certificate of analysis</th><td>Not yet available for the current lot</td></tr>
+                </tbody></table>
+              )}
+              <p class="dim t-small">{testingSentence(v)}</p>
+            </div>
+          ))}
         </section>
         {cited.length > 0 && (
           <section class="block" id="research">
@@ -173,10 +249,10 @@ const ld = [
             <p class="faint t-small">Statements describe what the cited studies examined, in the model used by the study.</p>
           </section>
         )}
-        {p.faqs.length > 0 && (
+        {faqs.length > 0 && (
           <section class="block" id="faq">
             <h2 class="t-sub">Questions</h2>
-            <FaqList items={p.faqs} />
+            <FaqList items={faqs} />
           </section>
         )}
       </div>
@@ -185,7 +261,7 @@ const ld = [
           <p class="eyebrow">At a glance</p>
           <dl class="glance">
             <div><dt>Form</dt><dd>{p.form}</dd></div>
-            <div><dt>Amount</dt><dd class="value">{sizeLabel(p)} per vial</dd></div>
+            <div><dt>Amount</dt><dd class="value">{multi ? `${sizes.join(', ')} per vial` : `${sizes[0]} per vial`}</dd></div>
             <div><dt>Storage</dt><dd>{p.category === 'accessory' ? 'Room temperature, sealed' : '−20 °C, sealed, away from light'}</dd></div>
             <div><dt>Ships</dt><dd>{site.ships_to}</dd></div>
           </dl>
@@ -202,7 +278,7 @@ const ld = [
     {related.length > 0 && (
       <section class="section">
         <div class="section-head"><h2 class="t-sub">Also containing {p.components.map((c) => c.name).join(' or ')}</h2></div>
-        <ProductGrid products={related} />
+        <ProductGrid families={related} />
       </section>
     )}
   </div>
@@ -219,6 +295,19 @@ const ld = [
       if (added) added.hidden = false;
     });
   });
+  // ?amount=20mg selects that option (old per-amount URLs redirect here with it); choosing an option keeps the URL shareable.
+  const radios = [...document.querySelectorAll<HTMLInputElement>('[data-amounts] input[name="amount"]')];
+  if (radios.length) {
+    const wanted = new URLSearchParams(location.search).get('amount');
+    const hit = wanted && radios.find((r) => r.value === wanted.toLowerCase());
+    if (hit) hit.checked = true;
+    radios.forEach((r) => r.addEventListener('change', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('amount', r.value);
+      history.replaceState(null, '', url);
+      document.querySelectorAll<HTMLElement>('[data-added]').forEach((el) => { el.hidden = true; });
+    }));
+  }
 </script>
 <style>
   .product-surface {
@@ -238,6 +327,17 @@ const ld = [
   }
   .product-surface :global(:focus-visible) { outline-color: var(--gold-ink); }
   .product-surface > .reading-surface { border-top: var(--hairline); }
+  .amounts { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; min-width: 0; }
+  .amounts legend { font-size: 13px; font-weight: 500; color: var(--text-dim); padding: 0; margin-bottom: 12px; }
+  .amount-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+  .amount { display: grid; gap: 2px; min-width: 0; min-height: 56px; padding: 10px 16px; border: var(--hairline); border-radius: var(--radius-sm); background: #fff; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .amount:hover { border-color: var(--text-dim); }
+  .amount:has(input:checked) { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+  .amount:has(input:focus-visible) { outline: 2px solid var(--gold-ink, var(--gold)); outline-offset: 2px; }
+  .amount-size { font-size: 16px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .amount-meta { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+  .amount.unavailable .amount-size { color: var(--text-dim); }
+  .variant-buy { gap: 24px; }
   .lot-tested { margin: 0; }
   .lot-tested a { color: var(--steel); }
   .stock-status { border: 0; border-radius: 0; padding: 0; gap: 8px; white-space: nowrap; }

@@ -1,26 +1,33 @@
 ---
-import { money, cents, sizeLabel, familyName, compositionLine, site, type Product } from '../lib/catalog';
+import { money, familyStock, familyPrice, amountsLabel, compositionLine, type Family } from '../lib/catalog';
 import VialArt from './VialArt.astro';
-interface Props { product: Product }
-const { product: p } = Astro.props;
-const stock = p.status === 'coming_soon' ? { cls: 'chip-off', text: 'Coming soon' } : p.in_stock ? { cls: 'chip-on', text: p.jit_backorder ? 'Available' : 'In stock' } : { cls: 'chip-off', text: 'Out of stock' };
+interface Props { family: Family }
+const { family: f } = Astro.props;
+const p = f.primary;
+const stock = familyStock(f);
+const price = familyPrice(f);
+const href = `/products/${f.slug}/`;
+const search = [f.name, ...f.variants.flatMap((v) => [v.name, v.sku])].join(' ') + ` ${amountsLabel(f)} ${f.composition_class} ${compositionLine(p)}`;
+// Lot tested only when every amount on sale has a certificate on file (CR-COA-LINK: testing is claimed per lot).
+const tested = f.variants.every((v) => v.lot_tested);
 ---
-<article class="pc" data-product-card data-search={`${p.name} ${familyName(p)} ${sizeLabel(p)} ${p.sku} ${p.composition_class} ${compositionLine(p)}`} data-available={String(p.in_stock && p.status === 'active')}>
-  <a class="media" href={`/products/${p.slug}/`} tabindex="-1" aria-hidden="true">
+<article class="pc" data-product-card data-search={search} data-available={String(stock.cls === 'chip-on')}>
+  <a class="media" href={href} tabindex="-1" aria-hidden="true">
     {p.images?.square
       ? <img src={p.images.square} alt="" width="1600" height="1600" loading="lazy" decoding="async" />   <!-- decorative: the card's own text names the product -->
       : <VialArt product={p} />}
   </a>
   <div class="body">
-    <p class="eyebrow">{p.composition_class}</p>
-    <h3 class="t-card"><a href={`/products/${p.slug}/`}><span class="name">{familyName(p)}</span> <span class="dim amt">{sizeLabel(p)}</span></a></h3>
+    <p class="eyebrow">{f.composition_class}</p>
+    <h3 class="t-card"><a href={href}><span class="name">{f.name}</span></a></h3>
+    <p class="amounts t-small">{amountsLabel(f)}{f.variants.length > 1 && <span class="dim"> · {f.variants.length} amounts</span>}</p>
     {compositionLine(p) && <p class="comp t-small value">{compositionLine(p)}</p>}
-    {p.lot_tested && <p class="tested">Lot tested</p>}
+    {tested && <p class="tested">Lot tested</p>}
     <div class="row">
-      <span class="value price">{money(cents(p.price_usd))}<span class="price-unit"> / vial</span></span>
+      <span class="value price">{price.from && <span class="price-unit">From </span>}{money(price.cents)}<span class="price-unit"> / vial</span></span>
       <span class:list={['chip', stock.cls]}>{stock.text}</span>
     </div>
-    <a class="product-cta" href={`/products/${p.slug}/`} aria-label={`View ${familyName(p)} ${sizeLabel(p)} specifications`}>View product <span aria-hidden="true">↗</span></a>
+    <a class="product-cta" href={href} aria-label={`View ${f.name} specifications`}>View product <span aria-hidden="true">↗</span></a>
   </div>
 </article>
 <style>
@@ -46,6 +53,7 @@ const stock = p.status === 'coming_soon' ? { cls: 'chip-off', text: 'Coming soon
   .amt { font-weight: 400; }
   .tested { font-size: 11px; color: var(--steel); letter-spacing: .02em; }
   .comp { font-size: 12px; line-height: 1.4; }
+  .amounts { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 8px; margin-top: auto; }
   .price { font-size: 18px; font-weight: 500; color: var(--text); }
 </style>

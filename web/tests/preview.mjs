@@ -10,7 +10,7 @@ try {
     ['home-desktop', 1440, 1100, '/'],
     ['home-mobile', 390, 1000, '/'],
     ['catalog-desktop', 1440, 1100, '/products/'],
-    ['product-desktop', 1440, 1100, '/products/bpc-157-10mg/'],
+    ['product-desktop', 1440, 1100, '/products/bpc-157/'],
   ]) {
     await page.setViewportSize({ width, height });
     await page.goto(`http://127.0.0.1:4322${route}`, { waitUntil: 'networkidle' });

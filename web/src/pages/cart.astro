@@ -1,8 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
-import { products, site } from '../lib/catalog';
+import { products, site, productHref } from '../lib/catalog';
 import { orderingOpen, orderingClosedLine, orderingClosedNote } from '../lib/ordering';
-const lite = products.map((p) => ({ sku: p.sku, name: p.name, slug: p.slug, price: Math.round(Number(p.price_usd) * 100), in_stock: p.in_stock && p.status === 'active' }));
+const lite = products.map((p) => ({ sku: p.sku, name: p.name, href: productHref(p), price: Math.round(Number(p.price_usd) * 100), in_stock: p.in_stock && p.status === 'active' }));
 ---
 <Base title="Cart" description="Your cart.">
   <section class="section container narrow">
@@ -34,7 +34,7 @@ const lite = products.map((p) => ({ sku: p.sku, name: p.name, slug: p.slug, pric
 </Base>
 <script>
   import { readCart, setQty } from '../lib/cart';
-  type Lite = { sku: string; name: string; slug: string; price: number; in_stock: boolean };
+  type Lite = { sku: string; name: string; href: string; price: number; in_stock: boolean };
   const cat: Lite[] = JSON.parse(document.getElementById('catalog-lite')!.textContent!);
   const bySku = new Map(cat.map((c) => [c.sku, c]));
   const root = document.querySelector<HTMLElement>('[data-cart-root]')!;
@@ -52,7 +52,7 @@ const lite = products.map((p) => ({ sku: p.sku, name: p.name, slug: p.slug, pric
       const c = bySku.get(l.sku)!;
       const tot = c.price * l.qty; subtotal += tot;
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td><a class="name" href="/products/${c.slug}/">${c.name}</a>${c.in_stock ? '' : ' <span class="chip chip-off">Out of stock</span>'}</td>
+      tr.innerHTML = `<td><a class="name" href="${c.href}">${c.name}</a>${c.in_stock ? '' : ' <span class="chip chip-off">Out of stock</span>'}</td>
         <td><input type="number" min="0" max="20" value="${l.qty}" data-qty="${c.sku}" aria-label="Quantity for ${c.name}"></td>
         <td class="r value">${fmt(c.price)}</td><td class="r value">${fmt(tot)}</td>
         <td class="r"><button class="btn btn-quiet" data-remove="${c.sku}" aria-label="Remove ${c.name}">Remove</button></td>`;

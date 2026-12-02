@@ -2,16 +2,16 @@
 import Base from '../../layouts/Base.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
 import CatalogFilters from '../../components/CatalogFilters.astro';
-import { products, site, compositionClasses } from '../../lib/catalog';
-const supplies = products.filter((p) => p.category === 'accessory');
-const groups = compositionClasses.filter((c) => c.products.some((p) => p.category !== 'accessory'));
+import { families, site, compositionClasses } from '../../lib/catalog';
+const supplies = families.filter((f) => f.category === 'accessory');
+const groups = compositionClasses.filter((c) => c.families.some((f) => f.category !== 'accessory'));
 ---
 <Base title="Catalog" description={`All ${site.brand} research peptides and laboratory supplies, grouped by composition, with independently tested lots. ${site.compliance_line}.`}>
   <div class="catalog-shell">
   <section class="section container">
     <div class="section-head">
       <div><p class="eyebrow">Catalog</p><h1 class="t-section">Browse by composition</h1></div>
-      <p>{products.length} products. Prices per vial. 'Lot tested' marks products with a certificate on file for the lot on sale.</p>
+      <p>{families.length} products. Prices per vial; choose the amount on each product page. 'Lot tested' marks products with a certificate on file for the lot on sale.</p>
     </div>
     <div class="catalog-discovery">
       <CatalogFilters />
@@ -26,14 +26,14 @@ const groups = compositionClasses.filter((c) => c.products.some((p) => p.categor
   </section>
   {groups.map((c) => (
     <section class="section container" id={c.slug} data-catalog-group>
-      <div class="section-head group-heading"><h2 class="t-sub">{c.name}</h2><p class="group-count">{c.products.filter((p) => p.category !== 'accessory').length} {c.products.filter((p) => p.category !== 'accessory').length === 1 ? 'product' : 'products'}</p></div>
-      <ProductGrid products={c.products.filter((p) => p.category !== 'accessory')} />
+      <div class="section-head group-heading"><h2 class="t-sub">{c.name}</h2><p class="group-count">{c.families.filter((f) => f.category !== 'accessory').length} {c.families.filter((f) => f.category !== 'accessory').length === 1 ? 'product' : 'products'}</p></div>
+      <ProductGrid families={c.families.filter((f) => f.category !== 'accessory')} />
     </section>
   ))}
   {supplies.length > 0 && (
     <section class="section container" id="supplies" data-catalog-group>
       <div class="section-head"><h2 class="t-sub">Laboratory supplies</h2><p>Consumables for handling and storage in the laboratory.</p></div>
-      <ProductGrid products={supplies} />
+      <ProductGrid families={supplies} />
     </section>
   )}
   </div>
