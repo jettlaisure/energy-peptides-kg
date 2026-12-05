@@ -1,27 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="950 200 540 412" role="img" aria-label="Energy Peptides amino chain mark">
-<!-- The vial-label chain (inbox/labels/current-print: Bonds and Gold amino rings layers), same geometry, drawn in one colour:
-     navy (currentColor) rings and bonds, the label's inner lines cut out so the background shows through, slightly bolder
-     than on the label so they stay open at 30 px. All navy, lit ring included (Jett, 2026-12-05). -->
-<defs>
-<mask id="epCut" maskUnits="userSpaceOnUse" x="900" y="150" width="650" height="500">
-<rect x="900" y="150" width="650" height="500" fill="#fff"/>
-<path d="M 975,530 L 1005,512" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1040,532 L 1040,568" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 975,570 L 1005,588" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1058,395 L 1088,377" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1123,397 L 1123,433" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1058,435 L 1088,453" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1188,426 L 1218,408" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1253,428 L 1253,464" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1188,466 L 1218,484" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1317,382 L 1347,364" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1382,384 L 1382,420" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1317,422 L 1347,440" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1400,247 L 1430,229" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1465,249 L 1465,285" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-<path d="M 1400,287 L 1430,305" stroke="#000" stroke-width="17" stroke-linecap="round" fill="none"/>
-</mask>
-</defs>
+<!-- The vial-label chain (inbox/labels/current-print: Bonds and Gold amino rings layers), same geometry, drawn as one solid
+     navy (currentColor) shape: filled rings, no inner lines, bonds slightly bolder than on the label so they hold at 30 px. All navy, lit ring included (Jett, 2026-12-05). -->
 <g fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
 <path d="M 1007,501 L 1007,462 L 1049,437"/>
 <path d="M 1050,526 L 1090,502 L 1090,463"/>
@@ -32,7 +11,7 @@
 <path d="M 1220,396 L 1220,350 L 1181,327"/>
 <path d="M 1349,451 L 1349,498 L 1310,521"/>
 </g>
-<g mask="url(#epCut)" stroke-linejoin="round">
+<g stroke-linejoin="round">
 <path d="M 1007,498 L 1052,524 L 1052,576 L 1007,602 L 962,576 L 962,524 Z" fill="currentColor"/>
 <path d="M 1090,363 L 1135,389 L 1135,441 L 1090,467 L 1045,441 L 1045,389 Z" fill="currentColor"/>
 <path d="M 1220,394 L 1265,420 L 1265,472 L 1220,498 L 1175,472 L 1175,420 Z" fill="currentColor"/>
