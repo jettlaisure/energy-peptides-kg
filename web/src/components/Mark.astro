@@ -1,15 +1,18 @@
 ---
-/* Amino chain mark. `glow` = lit terminal ring with gold glow (the only glowing element allowed), for navy.
-   `surface="light"` = the light-surface redraw (Gold Ink rings, deeper steel bonds) for cream: header and footer. */
+/* Amino chain mark.
+   Default: the brand-sheet mark for navy; `glow` = lit terminal ring with gold glow (the only glowing element allowed).
+   `surface="light"`: the label mark, traced from the approved vial labels (inbox/labels/current-print), transparent
+   background, for the cream header and footer. */
 import glow from '../assets/mark.svg?raw';
 import flat from '../assets/mark-flat.svg?raw';
-import light from '../assets/mark-light.svg?raw';
+import label from '../assets/mark-label.svg?raw';
 interface Props { glow?: boolean; surface?: 'dark' | 'light'; height?: number; class?: string }
 const { glow: lit = true, surface = 'dark', height = 36, class: cls = '' } = Astro.props;
-const svg = surface === 'light' ? light : lit ? glow : flat;
+const svg = surface === 'light' ? label : lit ? glow : flat;
+const ratio = surface === 'light' ? '576 / 440' : '344 / 182';
 ---
-<span class:list={['mark', cls]} style={`--h:${height}px`} set:html={svg} />
+<span class:list={['mark', cls]} style={`--h:${height}px;--ratio:${ratio}`} set:html={svg} />
 <style>
-  .mark { display: inline-block; height: var(--h); aspect-ratio: 344 / 182; }
+  .mark { display: inline-block; height: var(--h); aspect-ratio: var(--ratio); }
   .mark :global(svg) { display: block; width: 100%; height: 100%; }
 </style>
