@@ -1,41 +1,46 @@
 ---
+/* Catalog (2026-12-05, per Jett): one continuous grid instead of a section per composition class (most classes hold a
+   single product, so sections left one card per 640px row). Cards are ordered by composition class, then name, so
+   related compounds sit together, and each card names its class. Composition chips filter the grid (browse by
+   composition, BR copy rules §05); /products/#<class-slug> opens with that class selected. */
 import Base from '../../layouts/Base.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
 import CatalogFilters from '../../components/CatalogFilters.astro';
 import { families, site, compositionClasses } from '../../lib/catalog';
 const supplies = families.filter((f) => f.category === 'accessory');
-const groups = compositionClasses.filter((c) => c.families.some((f) => f.category !== 'accessory'));
+const groups = compositionClasses
+  .map((c) => ({ ...c, families: c.families.filter((f) => f.category !== 'accessory') }))
+  .filter((c) => c.families.length > 0);
+const ordered = [
+  ...groups.flatMap((c) => [...c.families].sort((a, b) => a.name.localeCompare(b.name))),
+  ...supplies,
+];
+const chips = [
+  ...groups.map((c) => ({ slug: c.slug, name: c.name, n: c.families.length })),
+  ...(supplies.length ? [{ slug: 'supplies', name: 'Laboratory supplies', n: supplies.length }] : []),
+];
 ---
 <Base title="Catalog" description={`All ${site.brand} research peptides and laboratory supplies, grouped by composition, with independently tested lots. ${site.compliance_line}.`}>
   <div class="catalog-shell">
-  <section class="section container">
+  <section class="section container catalog-top">
     <div class="section-head">
       <div><p class="eyebrow">Catalog</p><h1 class="t-section">Browse by composition</h1></div>
       <p>{families.length} products. Prices per vial; choose the amount on each product page. 'Lot tested' marks products with a certificate on file for the lot on sale.</p>
     </div>
     <div class="catalog-discovery">
       <CatalogFilters />
-      <details class="composition-directory">
-        <summary><span>Composition shortcuts</span><span class="directory-hint">Jump to a category</span><span class="directory-toggle" aria-hidden="true">+</span></summary>
-        <nav class="jump" aria-label="Composition classes">
-          {groups.map((c) => <a href={`#${c.slug}`}><span>{c.name}</span><span aria-hidden="true">↗</span></a>)}
-          {supplies.length > 0 && <a href="#supplies"><span>Laboratory supplies</span><span aria-hidden="true">↗</span></a>}
-        </nav>
-      </details>
+      <div class="composition-filter" data-composition-filter hidden>
+        <p class="filter-label" id="composition-label">Composition</p>
+        <div class="chips" role="group" aria-labelledby="composition-label">
+          <button type="button" class="comp-chip" data-class="" aria-pressed="true">All <span class="n">{families.length}</span></button>
+          {chips.map((c) => <button type="button" class="comp-chip" data-class={c.slug} aria-pressed="false">{c.name} <span class="n">{c.n}</span></button>)}
+        </div>
+      </div>
     </div>
   </section>
-  {groups.map((c) => (
-    <section class="section container" id={c.slug} data-catalog-group>
-      <div class="section-head group-heading"><h2 class="t-sub">{c.name}</h2><p class="group-count">{c.families.filter((f) => f.category !== 'accessory').length} {c.families.filter((f) => f.category !== 'accessory').length === 1 ? 'product' : 'products'}</p></div>
-      <ProductGrid families={c.families.filter((f) => f.category !== 'accessory')} />
-    </section>
-  ))}
-  {supplies.length > 0 && (
-    <section class="section container" id="supplies" data-catalog-group>
-      <div class="section-head"><h2 class="t-sub">Laboratory supplies</h2><p>Consumables for handling and storage in the laboratory.</p></div>
-      <ProductGrid families={supplies} />
-    </section>
-  )}
+  <section class="section container catalog-grid" id="catalog-grid" aria-label="Products">
+    <ProductGrid families={ordered} />
+  </section>
   </div>
 </Base>
 <style>
@@ -57,33 +62,37 @@ const groups = compositionClasses.filter((c) => c.families.some((f) => f.categor
   }
   .catalog-shell :global(:focus-visible) { outline-color: var(--gold-ink); }
   .section-head h1 { font-size: clamp(36px, 4.6vw, 60px); font-weight: 500; letter-spacing: -.04em; }
-  .section-head h2 { font-weight: 500; }
+  .catalog-top { padding-bottom: 0; }
+  .catalog-grid { padding-top: 48px; }
   .catalog-discovery { background: #eeede6; border: var(--hairline); padding-inline: clamp(20px, 3vw, 32px); }
   .catalog-shell :global(.catalog-tools) { background: transparent; border: 0; border-radius: 0; padding: 24px 0; margin-top: 0; }
-  .composition-directory { border-top: var(--hairline); }
-  .composition-directory summary { display: flex; align-items: center; gap: 24px; min-height: 64px; padding-block: 16px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 500; }
-  .composition-directory summary::-webkit-details-marker { display: none; }
-  .composition-directory summary:hover > span:first-child { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-  .directory-hint { font-size: 12px; font-weight: 400; color: var(--text-dim); margin-left: auto; }
-  .directory-toggle { font-size: 22px; color: var(--gold); font-weight: 400; transition: transform .2s; }
-  .composition-directory[open] .directory-toggle { transform: rotate(45deg); }
-  .jump { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; padding-bottom: 24px; }
-  .jump a { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-block: 16px; border-top: var(--hairline); color: var(--text-dim); font-size: 13px; line-height: 1.5; transition: color .2s; }
-  .jump a > span:last-child { color: var(--gold); }
-  .jump a:hover { color: var(--text); text-decoration: none; }
-  @media (max-width: 640px) { .jump { grid-template-columns: 1fr; } .directory-hint { display: none; } .directory-toggle { margin-left: auto; } }
+  .composition-filter { border-top: var(--hairline); padding-block: 20px 24px; }
+  .composition-filter[hidden] { display: none; }
+  .filter-label { font-size: 12px; color: var(--text-dim); margin: 0 0 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .comp-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border: var(--hairline); border-radius: 2px; background: #FAF9F6; color: var(--text); font: 500 13px/1.3 var(--sans, 'Manrope', sans-serif); cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+  .comp-chip .n { color: var(--text-faint); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .comp-chip:hover { border-color: var(--text); }
+  .comp-chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #FAF9F6; }
+  .comp-chip[aria-pressed="true"] .n { color: #c9cdd6; }
   .catalog-shell :global(.search-input) { background: #fff; }
   .catalog-shell :global(.btn-quiet) { color: var(--text-dim); }
-  .group-heading { align-items: baseline; gap: 24px; }
-  .group-heading h2 { max-width: 32ch; font-size: clamp(22px, 2.6vw, 30px); letter-spacing: -.025em; }
-  .group-count { flex-shrink: 0; font-variant-numeric: tabular-nums; }
   .catalog-shell :global(.search-input:focus-within) { border-color: var(--gold); }
   .catalog-shell :global(.btn:active) { transform: translateY(1px); }
-  @media (min-width: 768px) {
-    [data-catalog-group] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: clamp(32px, 4vw, 64px); align-items: start; }
-    [data-catalog-group] > .section-head { display: grid; gap: 16px; margin: 0; }
-    [data-catalog-group] h2 { font-size: clamp(20px, 2vw, 26px); text-wrap: pretty; }
-    [data-catalog-group] :global(.grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 1200px) { .catalog-grid :global(.grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 640px) {
+    .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * clamp(20px, 3vw, 32px)); padding-inline: clamp(20px, 3vw, 32px); scrollbar-width: none; }
+    .comp-chip { flex-shrink: 0; }
+    .catalog-grid { padding-top: 32px; }
+    /* Two across on phones: the catalog is a scan, the product page carries the detail. */
+    .catalog-grid :global(.grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
+    .catalog-grid :global(.pc .body) { padding: 12px 10px 10px; gap: 8px; }
+    .catalog-grid :global(.pc .body > .eyebrow) { font-size: 9.5px; letter-spacing: .1em; }
+    .catalog-grid :global(.pc .card-title) { font-size: 16px; }
+    .catalog-grid :global(.pc .comp) { font-size: 11px; }
+    .catalog-grid :global(.pc .price) { font-size: 16px; }
+    .catalog-grid :global(.pc .price .unit) { font-size: 10px; }
+    .catalog-grid :global(.pc .amount-tiles li) { padding: 4px 7px; font-size: 11px; }
+    .catalog-grid :global(.pc .product-cta) { font-size: 12px; min-height: 40px; }
   }
-  @media (min-width: 1200px) { [data-catalog-group] :global(.grid) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 </style>

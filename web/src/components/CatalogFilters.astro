@@ -18,37 +18,55 @@
   const available = document.querySelector<HTMLInputElement>('#catalog-available');
   const count = document.querySelector<HTMLElement>('[data-result-count]');
   const empty = document.querySelector<HTMLElement>('[data-no-results]');
+  const comp = document.querySelector<HTMLElement>('[data-composition-filter]');
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-composition-filter] [data-class]')];
   const cards = [...document.querySelectorAll<HTMLElement>('[data-product-card]')];
-  const groups = [...document.querySelectorAll<HTMLElement>('[data-catalog-group]')];
   const normalize = (value: string) => value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  let cls = '';
   function filter() {
     const query = normalize(search?.value ?? '');
     let visible = 0;
     cards.forEach((card) => {
-      const match = normalize(card.dataset.search ?? '').includes(query) && (!available?.checked || card.dataset.available === 'true');
+      const match = normalize(card.dataset.search ?? '').includes(query)
+        && (!available?.checked || card.dataset.available === 'true')
+        && (!cls || card.dataset.class === cls);
       card.hidden = !match;
       if (match) visible++;
     });
-    groups.forEach((group) => { group.hidden = !group.querySelector('[data-product-card]:not([hidden])'); });
+    chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.class === cls)));
     if (count) count.textContent = `${visible} of ${cards.length} products`;
     if (empty) empty.hidden = visible !== 0;
   }
+  // A composition class from the address (/products/#ghrh-analogue, the footer's #supplies, product breadcrumbs).
+  function fromHash(scroll: boolean) {
+    const slug = decodeURIComponent(location.hash.slice(1));
+    if (!chips.some((c) => c.dataset.class === slug && slug)) return;
+    cls = slug;
+    if (search) search.value = '';
+    if (available) available.checked = false;
+    filter();
+    if (scroll) document.getElementById('catalog-grid')?.scrollIntoView({ block: 'start' });
+  }
   if (tools && search && available) {
     tools.hidden = false;
+    if (comp) comp.hidden = false;
     search.addEventListener('input', filter);
     available.addEventListener('change', filter);
+    chips.forEach((chip) => chip.addEventListener('click', () => {
+      cls = chip.dataset.class ?? '';
+      history.replaceState(null, '', cls ? `#${cls}` : location.pathname + location.search);
+      filter();
+    }));
     document.querySelectorAll<HTMLButtonElement>('[data-reset-filters]').forEach((button) => {
-      button.addEventListener('click', () => { search.value = ''; available.checked = false; filter(); search.focus(); });
+      button.addEventListener('click', () => {
+        search.value = ''; available.checked = false; cls = '';
+        history.replaceState(null, '', location.pathname + location.search);
+        filter(); search.focus();
+      });
     });
-    // Composition links should never land on a section hidden by an earlier search.
-    // That includes the footer's /products/#supplies, not just the shortcuts on this page.
-    document.addEventListener('click', (event) => {
-      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href*="#"]');
-      if (!link || link.pathname !== location.pathname) return;
-      const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
-      if (target?.matches('[data-catalog-group]')) { search.value = ''; available.checked = false; filter(); }
-    });
+    window.addEventListener('hashchange', () => fromHash(true));
     filter();
+    fromHash(true);
   }
 </script>
 <style>

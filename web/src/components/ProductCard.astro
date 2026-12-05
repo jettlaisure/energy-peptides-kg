@@ -15,7 +15,7 @@ const search = [f.name, ...f.variants.flatMap((v) => [v.name, v.sku])].join(' ')
 // Lot tested only when every amount on sale has a certificate on file (CR-COA-LINK: testing is claimed per lot).
 const tested = f.variants.every((v) => v.lot_tested);
 ---
-<article class="pc" data-product-card data-search={search} data-available={String(stock.cls === 'chip-on')}>
+<article class="pc" data-product-card data-class={f.category === 'accessory' ? 'supplies' : f.composition_slug} data-search={search} data-available={String(stock.cls === 'chip-on')}>
   <a class="media" href={href} tabindex="-1" aria-hidden="true">
     {p.images?.square
       ? <img src={p.images.square} alt="" width="1254" height="1254" loading="lazy" decoding="async" />   <!-- decorative: the card's own text names the product -->
