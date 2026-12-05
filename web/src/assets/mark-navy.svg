@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="950 200 540 412" role="img" aria-label="Energy Peptides amino chain mark">
 <!-- The vial-label chain (inbox/labels/current-print: Bonds and Gold amino rings layers), same geometry, drawn in one colour:
      navy (currentColor) rings and bonds, the label's inner lines cut out so the background shows through, slightly bolder
-     than on the label so they stay open at 30 px. The lit ring is Gold Ink (--mark-lit; set it to currentColor for all navy). -->
+     than on the label so they stay open at 30 px. All navy, lit ring included (Jett, 2026-12-05). -->
 <defs>
 <mask id="epCut" maskUnits="userSpaceOnUse" x="900" y="150" width="650" height="500">
 <rect x="900" y="150" width="650" height="500" fill="#fff"/>
@@ -37,6 +37,6 @@
 <path d="M 1090,363 L 1135,389 L 1135,441 L 1090,467 L 1045,441 L 1045,389 Z" fill="currentColor"/>
 <path d="M 1220,394 L 1265,420 L 1265,472 L 1220,498 L 1175,472 L 1175,420 Z" fill="currentColor"/>
 <path d="M 1349,350 L 1394,376 L 1394,428 L 1349,454 L 1304,428 L 1304,376 Z" fill="currentColor"/>
-<path d="M 1432,215 L 1477,241 L 1477,293 L 1432,319 L 1387,293 L 1387,241 Z" class="mark-lit" fill="var(--mark-lit, #8A6410)"/>
+<path d="M 1432,215 L 1477,241 L 1477,293 L 1432,319 L 1387,293 L 1387,241 Z" fill="currentColor"/>
 </g>
 </svg>

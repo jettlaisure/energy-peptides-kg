@@ -1,8 +1,8 @@
 ---
 /* Amino chain mark.
    Default: the brand-sheet mark for navy; `glow` = lit terminal ring with gold glow (the only glowing element allowed).
-   `surface="light"`: the vial-label chain (inbox/labels/current-print) in navy ink with a Gold Ink lit ring, transparent
-   background, for the cream header and footer. The lit ring warms when its link is hovered. */
+   `surface="light"`: the vial-label chain (inbox/labels/current-print) all in navy ink, transparent background, for the
+   cream header and footer. */
 import glow from '../assets/mark.svg?raw';
 import flat from '../assets/mark-flat.svg?raw';
 import navy from '../assets/mark-navy.svg?raw';
@@ -16,6 +16,4 @@ const ratio = surface === 'light' ? '540 / 412' : '344 / 182';
   .mark { display: inline-block; height: var(--h); aspect-ratio: var(--ratio); }
   .mark :global(svg) { display: block; width: 100%; height: 100%; overflow: visible; }
   .mark { color: var(--ink-display); }
-  .mark :global(.mark-lit) { transition: fill .3s ease; }
-  :global(a:hover) > .mark :global(.mark-lit), :global(a:focus-visible) > .mark :global(.mark-lit) { fill: #B8860B; }
 </style>
