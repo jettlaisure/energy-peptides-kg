@@ -1,11 +1,13 @@
 ---
 import { site } from '../lib/catalog';
+import { headerMark } from '../lib/brand';
+import Mark from './Mark.astro';
 const year = new Date().getFullYear();
 ---
 <footer class="site-footer">
   <div class="container grid">
     <div class="stack">
-      <a class="footer-brand" href="/" aria-label="Energy Peptides home"><span class="wordmark">Energy Peptides</span></a>
+      <a class="footer-brand" href="/" aria-label="Energy Peptides home">{headerMark === 'chain' ? <Mark surface="light" height={30} /> : <span class="wordmark">Energy Peptides</span>}</a>
       <p class="dim t-small">Research peptides and laboratory compounds, with independently tested lots and certificates on request. Ships within the {site.ships_to.replace(' only', '')}.</p>
     </div>
     <div>

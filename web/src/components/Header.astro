@@ -1,7 +1,9 @@
 ---
 import { orderingOpen } from '../lib/ordering';
+import { headerMark } from '../lib/brand';
+import Mark from './Mark.astro';
 const path = Astro.url.pathname;
-// Left: Catalog, Membership. Centre: the EP wordmark. Right: FAQ & testing, cart. (One header for every page since 2026-12-02.)
+// Left: Catalog, Membership. Centre: the amino chain mark (or the EP wordmark, see lib/brand.ts). Right: FAQ & testing, cart. (One header for every page since 2026-12-02.)
 const left = [
   { href: '/products/', label: 'Catalog' },
   { href: '/membership/', label: 'Membership' },
@@ -13,7 +15,7 @@ const current = (href: string) => (path.startsWith(href) ? 'page' : undefined);
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class:list={['container', 'bar', { 'no-cart': !orderingOpen }]}>
-    <a class="brand" href="/" aria-label="Energy Peptides home"><span class="wordmark">EP</span></a>
+    <a class="brand" href="/" aria-label="Energy Peptides home">{headerMark === 'chain' ? <Mark surface="light" height={30} class="brand-mark" /> : <span class="wordmark">EP</span>}</a>
     <nav class="desktop-nav" aria-label="Primary">
       {left.map((n) => <a href={n.href} aria-current={current(n.href)}>{n.label}</a>)}
     </nav>
