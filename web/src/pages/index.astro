@@ -29,10 +29,11 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
     <div class="light-surface">
     <section class="section container collection" id="catalog">
       <div class="section-head"><div class="stack"><p class="eyebrow">Products</p><h2 class="t-section">The research catalog</h2><p>Compare composition, amount and availability. For laboratory research only; not for human consumption.</p></div><a class="text-link" href="/products/">Browse all {families.length} products</a></div>
-      <div class="trust-strip" aria-label="Testing and documentation">
+      <div class="trust-strip" aria-label="Testing, documentation and sourcing">
         <div><strong>Specs</strong><p>Composition and amount<span>Listed on each product page</span></p></div>
         <div><strong>Lot status</strong><p>Testing information<span>Shown for each product</span></p></div>
         <div><strong>COA</strong><p>Certificates on request<span>For products marked “Lot tested”</span></p></div>
+        <div><strong>USA</strong><p>Sourced from a US laboratory<span>In California</span></p></div>
       </div>
       <div class="catalog-rail" tabindex="0" role="region" aria-label="Research products, scroll horizontally to browse"><ProductGrid families={compounds} /></div>
       <div class="rail-footer"><p>View a product for specifications and lot details.</p><div class="rail-controls" hidden><button type="button" data-rail-prev aria-label="Previous products" aria-controls="catalog">←</button><button type="button" data-rail-next aria-label="Next products" aria-controls="catalog">→</button></div></div>
@@ -150,7 +151,7 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
   figcaption a { display: flex; align-items: center; justify-content: space-between; padding-block: 18px 0; color: var(--text); font-size: 13px; }
   figcaption a > span:last-child { color: var(--seedpearl); }
   figcaption a > span:last-child span { margin-left: 18px; }
-  .trust-strip { display: grid; grid-template-columns: 1fr 1.15fr 1fr; border-top: var(--hairline); border-bottom: var(--hairline); padding-block: 30px; gap: 32px; }
+  .trust-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: var(--hairline); border-bottom: var(--hairline); padding-block: 30px; gap: 32px; }
   .trust-strip > div { display: flex; gap: 22px; align-items: center; }
   .trust-strip > div + div { border-left: var(--hairline); padding-left: 32px; }
   .trust-strip strong { font-size: 25px; font-weight: 500; letter-spacing: -.04em; white-space: nowrap; }

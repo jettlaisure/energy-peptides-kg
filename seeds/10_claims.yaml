@@ -114,6 +114,9 @@ items:
             text: "Every batch is tested to ≥99% purity. All our products are lab-tested."}
     edges: [{rel: GOVERNED_BY, to: "ComplianceRule:CR-COA-LINK"}]
   - name: CL-28
-    attrs: {status: prohibited, scope: [all], rationale: "Origin claim: FSD manufactures in China. US testing is not US origin (FTC Made in USA rule).",
+    attrs: {status: prohibited, scope: [all], rationale: "Origin claim. Was false while FSD (China) supplied; since 2026-12-06 all stock is from Monārch (Irvine, CA), whose packaging says 'Made in the USA', but where the peptide is synthesized is not yet confirmed (Jett, 2026-12-06). An unqualified US-origin claim needs all or virtually all of the product made in the US (FTC Made in USA rule). Stays prohibited until Monārch confirms US synthesis in writing; then replace with an approved claim citing that document.",
             text: "Made in the USA. US-made, US-sourced peptides."}
     edges: [{rel: GOVERNED_BY, to: "ComplianceRule:CR-COA-LINK"}]
+  - name: CL-29
+    attrs: {status: approved, scope: [home, product_page, faq, email, social, ads], rationale: "Approved by Jett, 2026-12-06. Where Energy Peptides buys, not where the peptide is made: every vial on sale is bought from Monārch Fill & Finishing in Irvine, California, and collected there in person (Jett, 2026-12-06). True only while all stock on sale comes from a US supplier. Never paraphrase into 'made in', 'US-made' or 'American-made' (see CL-28). Do not name the supplier in copy.",
+            text: "Sourced from a US laboratory in California."}
