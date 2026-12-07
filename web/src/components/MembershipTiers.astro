@@ -1,49 +1,114 @@
 ---
+/* Navy, Graphite and Black membership cards (spec 2026-12-06, "Membership page layout" 2). Each card, in this order:
+   price per year, the credit that comes back (large), effective cost, discount, perks, call to action. Card colours
+   echo the label colours and mark status only, never contents (BR-COLOUR, status-only rule). Certificates are not a
+   tier perk. Figures come from site.yaml `membership`, so a price change never needs an edit here. */
 import { site } from '../lib/catalog';
-import type { Level } from '../lib/membership-rules';
-const levels: Level[] = (site as typeof site & { membership: { levels: Level[] } }).membership.levels;
+import { orderingOpen, orderingClosedLine } from '../lib/ordering';
+import type { MembershipConfig, Tier } from '../lib/membership-rules';
+interface Props { headingLevel?: 'h2' | 'h3' }
+const { headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+const cfg = (site as any).membership as MembershipConfig;
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
+const flag: Record<string, string> = { graphite: 'Recommended', black: 'Fee returned in full' };
+const cta: Record<string, { label: string; href: string }> = {
+  navy: { label: 'Create free account', href: '/account/' },
+  graphite: { label: 'Join Graphite', href: '/membership/join/?tier=graphite' },
+  black: { label: 'Join Black', href: '/membership/join/?tier=black' },
+};
+function perks(t: Tier): string[] {
+  const ship = t.free_shipping_over_usd != null
+    ? `Free ${site.shipping_method} shipping over ${usd(t.free_shipping_over_usd)}`
+    : `${site.shipping_method} shipping, free over ${usd(site.free_shipping_over_usd)}`;
+  if (t.id === 'navy') return ['No fee and no commitment', ship];
+  const out = [ship];
+  if (t.early_access) out.push('Early access to new compounds');
+  if (t.account_contact) out.push('A named account contact');
+  if (t.bulk_pricing) out.push('Bulk pricing on request');
+  if (t.batch_reservation) out.push('Batch reservation');
+  if (t.net30) out.push('Net-30 invoicing for verified institutions');
+  return out;
+}
 ---
 <div class="tiers">
-  {levels.map((level, i) => (
-    <article class:list={['tier', 'theme-dark', level.name.toLowerCase()]}>
-      <div class="tier-top"><span class="eyebrow">{i === 0 ? 'Standard pricing' : i === 1 ? 'Member pricing' : 'Member pricing'}</span><span class="tier-number" aria-hidden="true">0{i + 1}</span></div>
-      <h3>{level.name}</h3>
-      <p class="threshold">{level.min_usd ? `${usd(level.min_usd)} in 12 months` : 'Included with your first order'}</p>
-      <div class="tier-benefit">{level.discount_pct ? <><strong>{level.discount_pct}%</strong><span>off every order</span></> : <><strong>No fee</strong><span>Membership starts with your first order.</span></>}</div>
-      <ul>
-        <li>{level.free_shipping ? 'Free shipping on every order' : `Free US shipping on orders ${usd(site.free_shipping_over_usd)}+`}</li>
-        <li>{level.name} vial labels & membership card</li>
-        {i === 2 && <><li>In-stock orders ship the same business day</li><li>First to hear about new products</li></>}
-        {i === 1 && <li>Status held for 12 months once earned</li>}
-        {i === 0 && <li>No sign-up or membership fee</li>}
-      </ul>
-      <a href="/membership/">{level.name} membership details <span aria-hidden="true">→</span></a>
-    </article>
-  ))}
+  {cfg.tiers.map((t) => {
+    const paid = t.fee_usd > 0;
+    const effective = t.fee_usd - t.credit_usd;
+    return (
+      <article class:list={['tier', `tier-${t.id}`]} aria-labelledby={`tier-${t.id}-name`}>
+        <header class="tier-head">
+          <div class="tier-id">
+            <H class="tier-name" id={`tier-${t.id}-name`}>{t.name}</H>
+            <p class="tagline">{t.tagline}</p>
+          </div>
+          {flag[t.id] && <p class="flag">{flag[t.id]}</p>}
+        </header>
+
+        <p class="fee">{paid ? <><strong>{usd(t.fee_usd)}</strong><span> a year</span></> : <><strong>Free</strong><span> account</span></>}</p>
+
+        <div class="credit">
+          {paid
+            ? <><p class="credit-figure">{usd(t.credit_usd)}</p><p class="credit-note">back as store credit, on day one</p></>
+            : <><p class="credit-figure">{t.reorder_discount_pct}%</p><p class="credit-note">off your first reorder</p></>}
+        </div>
+
+        <dl class="terms">
+          <div><dt>Effective cost</dt><dd>{paid ? usd(effective) : '$0'}</dd></div>
+          <div><dt>Discount</dt><dd>{paid ? `${t.discount_pct}% off every order` : 'One time, on order two'}</dd></div>
+        </dl>
+
+        <ul class="perks">
+          {perks(t).map((p) => <li>{p}</li>)}
+        </ul>
+
+        {orderingOpen || t.id === 'navy'
+          ? <a class="tier-cta" href={cta[t.id].href}>{cta[t.id].label}<span aria-hidden="true">→</span></a>
+          : <p class="tier-cta is-closed">{orderingClosedLine}</p>}
+      </article>
+    );
+  })}
 </div>
 <style>
-  /* Navy, Graphite and Black cards echo the label colours (status only, never contents). Restyled 2026-12-02 for
-     legibility: larger labels and lists, plain rule bullets, one gold accent line per card. */
-  .tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .tier { padding: 32px 28px 24px; border: 1px solid rgba(255, 255, 255, .12); border-top: 2px solid var(--gold); display: flex; flex-direction: column; color: var(--text); background: var(--navy-lift); border-radius: var(--radius); }
-  .graphite { background: #2b2f34; }
-  .black { background: #0b0b0c; border-top-color: var(--seedpearl); }
-  .tier-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-  .eyebrow { color: var(--seedpearl); font-size: 11px; letter-spacing: .14em; }
-  .tier-number { color: var(--text-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
-  h3 { font-size: 34px; font-weight: 800; letter-spacing: -.045em; line-height: 1.05; margin-top: 28px; color: var(--text); }
-  .threshold { color: var(--text-dim); font-size: 14px; margin-top: 6px; }
-  .tier-benefit { min-height: 128px; padding-block: 28px 24px; display: grid; align-content: start; gap: 6px; }
-  .tier-benefit strong { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -.05em; color: var(--seedpearl); }
-  .tier-benefit span { color: var(--text-dim); font-size: 14px; line-height: 1.5; }
-  ul { list-style: none; padding: 22px 0 24px; margin: 0; border-top: 1px solid rgba(255, 255, 255, .14); display: grid; gap: 12px; }
-  li { font-size: 14px; line-height: 1.55; display: flex; gap: 12px; color: var(--text); }
-  li::before { content: ""; flex: 0 0 10px; height: 1px; margin-top: .8em; background: var(--gold); }
-  a { margin-top: auto; padding-top: 16px; min-height: 48px; border-top: 1px solid rgba(255, 255, 255, .14); display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; }
-  a span { color: var(--seedpearl); transition: transform .2s; }
-  a:hover { text-decoration: none; }
-  a:hover span { transform: translateX(3px); }
-  @media (max-width: 900px) { .tier { padding: 26px 22px 20px; } .tier-benefit strong { font-size: 38px; } }
-  @media (max-width: 767px) { .tiers { grid-template-columns: 1fr; } h3 { margin-top: 20px; } .tier-benefit { min-height: auto; } }
+  /* On the navy band. Navy → Graphite → Black, darkest last and most prominent; hairlines, no shadows (BR-LAYOUT).
+     The one gold element is the rule over the Black card. */
+  .tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  .tier { position: relative; display: flex; flex-direction: column; padding: 36px 32px 28px; border-radius: var(--radius); border: 1px solid rgba(255, 255, 255, .1); color: #F7F4EE; }
+  .tier-navy { background: #1B2238; }
+  .tier-graphite { background: #2B2F34; border-color: rgba(255, 255, 255, .14); }
+  .tier-black { background: #0B0B0C; border-color: rgba(230, 218, 196, .28); }
+  .tier-black::before { content: ""; position: absolute; inset: -1px -1px auto; height: 2px; border-radius: var(--radius) var(--radius) 0 0; background: var(--gold-grad); }
+
+  .tier-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+  .tier-name { font-size: 15px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; line-height: 1.2; color: #F7F4EE; margin: 0; }
+  .tagline { margin-top: 8px; font-size: 13px; color: #B9BBC5; }
+  .flag { flex-shrink: 0; padding: 5px 10px; border: 1px solid rgba(230, 218, 196, .35); border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #E6DAC4; white-space: nowrap; }
+
+  .fee { margin-top: 40px; font-size: 15px; color: #B9BBC5; }
+  .fee strong { font-size: 20px; font-weight: 700; color: #F7F4EE; letter-spacing: -.01em; }
+
+  .credit { margin-top: 10px; padding-bottom: 28px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+  .credit-figure { font-size: clamp(56px, 5.4vw, 76px); font-weight: 800; line-height: .95; letter-spacing: -.055em; color: #E6DAC4; font-variant-numeric: tabular-nums; }
+  .credit-note { margin-top: 12px; font-size: 14px; color: #D2D5DF; }
+
+  .terms { margin: 0; padding-block: 20px; display: grid; gap: 10px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+  .terms div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 14px; }
+  .terms dt { color: #B9BBC5; }
+  .terms dd { margin: 0; color: #F7F4EE; font-weight: 600; text-align: right; }
+
+  .perks { list-style: none; margin: 0; padding: 22px 0 28px; display: grid; gap: 12px; }
+  .perks li { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; color: #E8E6E1; }
+  .perks li::before { content: ""; flex: 0 0 12px; height: 7px; margin-top: .42em; border-left: 1.5px solid #E6DAC4; border-bottom: 1.5px solid #E6DAC4; transform: rotate(-45deg) translate(1px, -1px); }
+
+  .tier-cta { margin-top: auto; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 20px; border: 1px solid rgba(230, 218, 196, .45); border-radius: var(--radius-sm); color: #F7F4EE; font-size: 15px; font-weight: 600; text-decoration: none; transition: background-color .2s, border-color .2s, color .2s; }
+  .tier-cta span { transition: transform .2s; }
+  .tier-cta:hover { text-decoration: none; border-color: #E6DAC4; }
+  .tier-cta:hover span { transform: translateX(3px); }
+  .tier-black .tier-cta { background: #E6DAC4; border-color: #E6DAC4; color: #0B0B0C; }
+  .tier-black .tier-cta:hover { background: #F1E8D8; }
+  .tier-cta.is-closed { justify-content: center; color: #B9BBC5; border-style: dashed; font-weight: 500; }
+  .tier :global(:focus-visible) { outline: 2px solid #F0D48A; outline-offset: 2px; }
+
+  @media (max-width: 980px) { .tier { padding: 30px 24px 24px; } .flag { padding: 4px 8px; letter-spacing: .1em; } }
+  @media (max-width: 860px) { .tiers { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; } .fee { margin-top: 28px; } }
 </style>

@@ -14,13 +14,22 @@ free_shipping_over_usd: 150
 ships_to: US only
 jit_ships_line: "Ships within 1 business day"   # just-in-time SKUs: the kit is collected from the supplier when the order lands, per Jett 2026-10-09
 testing_line: "Products marked 'Lot tested' have a certificate of analysis from an independent laboratory on file for the lot on sale. Certificates are available on request."
-# Membership status (Jett, 2026-10-13; see the "Membership Status Program" doc). Spend = paid product total after
-# member discount over a rolling 12 months; shipping and refunded orders excluded. A level holds 12 months after it is
-# reached; at most one level is lost per year. Member pricing needs an emailed code once per device (90 days).
+# Membership (Jett, 2026-12-06, "Membership Tiers Spec: Navy, Graphite, Black"; replaces the 2026-10-13 earned-by-spend
+# program, whose members all moved to Navy). Navy is free; Graphite and Black are paid yearly and the fee comes back as
+# store credit that expires at the end of the membership year. The tier discount applies to the product subtotal, does
+# not stack with promo codes, and no order is ever discounted more than max_total_discount_pct. Free shipping on paid
+# tiers applies over free_shipping_over_usd after the discount; null = the store rule (free_shipping_over_usd above).
+# Certificates are NOT a tier perk (CR-COA-LINK, status-only rule): documentation is the same at every level.
+# Rules: web/src/lib/membership-rules.ts. Member pricing needs an emailed code once per device (device_days).
 membership:
-  levels:
-    - {name: Navy, min_usd: 0, discount_pct: 0, free_shipping: false}
-    - {name: Graphite, min_usd: 500, discount_pct: 10, free_shipping: true}
-    - {name: Black, min_usd: 1500, discount_pct: 15, free_shipping: true}
+  max_total_discount_pct: 25
+  term_months: 12
   device_days: 90
+  tiers:
+    - {id: navy, name: Navy, tagline: Start here, fee_usd: 0, credit_usd: 0, discount_pct: 0, reorder_discount_pct: 10,
+       free_shipping_over_usd: null, early_access: false, account_contact: false, bulk_pricing: false, batch_reservation: false, net30: false}
+    - {id: graphite, name: Graphite, tagline: For active labs, fee_usd: 299, credit_usd: 225, discount_pct: 15, reorder_discount_pct: 0,
+       free_shipping_over_usd: 100, early_access: true, account_contact: false, bulk_pricing: false, batch_reservation: false, net30: false}
+    - {id: black, name: Black, tagline: For high-volume labs, fee_usd: 799, credit_usd: 799, discount_pct: 25, reorder_discount_pct: 0,
+       free_shipping_over_usd: 100, early_access: true, account_contact: true, bulk_pricing: true, batch_reservation: true, net30: true}
 us_labs: [Freedom Diagnostics]   # certificate labs that support CL-25 ('Tested by an independent US laboratory')

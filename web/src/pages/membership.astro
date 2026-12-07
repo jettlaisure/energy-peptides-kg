@@ -1,40 +1,251 @@
 ---
-import Policy from '../layouts/Policy.astro';
+/* Membership page (spec 2026-12-06, "Membership page layout"): headline, the three tier cards, savings calculator,
+   comparison table, how it works, FAQ, research-use notice. Benefits copy covers pricing, credit, shipping and service
+   only; certificates are the same at every level and are not a tier perk (CR-COA-LINK). Figures from site.yaml. */
+import Base from '../layouts/Base.astro';
+import MembershipTiers from '../components/MembershipTiers.astro';
 import { site } from '../lib/catalog';
-const levels: { name: string; min_usd: number; discount_pct: number; free_shipping: boolean }[] = (site as any).membership.levels;
+import { yearlyCost, type MembershipConfig } from '../lib/membership-rules';
+const cfg = (site as any).membership as MembershipConfig;
+const [navy, graphite, black] = cfg.tiers;
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
+const cap = cfg.max_total_discount_pct;
+
+/* Break-even points at list prices, for the line under the calculator: the yearly order total at which a tier first
+   costs less than the one below it (one order a year, so the figure is the year's spend). */
+const breakEven = (lo: typeof navy, hi: typeof navy) => {
+  for (let d = 1; d < 20000; d++) if (yearlyCost(cfg, hi, d * 100, 1) < yearlyCost(cfg, lo, d * 100, 1)) return d;
+  return null;
+};
+const gFrom = breakEven(navy, graphite), bFrom = breakEven(graphite, black);
+
+const yes = 'Included', no = '—';
+const shipping = (t: typeof navy) => t.free_shipping_over_usd != null ? `Free ${site.shipping_method} over ${usd(t.free_shipping_over_usd)}, after discount` : `${site.shipping_method}, free over ${usd(site.free_shipping_over_usd)}`;
+const rows: [string, (t: typeof navy) => string][] = [
+  ['Annual fee', (t) => (t.fee_usd ? usd(t.fee_usd) : 'Free')],
+  ['Store credit on joining', (t) => (t.credit_usd ? (t.credit_usd === t.fee_usd ? `${usd(t.credit_usd)}, the full fee` : usd(t.credit_usd)) : no)],
+  ['Net cost to you', (t) => usd(t.fee_usd - t.credit_usd)],
+  ['Discount on products', (t) => (t.discount_pct ? `${t.discount_pct}% off every order` : `${t.reorder_discount_pct}% off your first reorder, once`)],
+  ['Shipping', shipping],
+  ['Early access to new compounds', (t) => (t.early_access ? yes : no)],
+  ['Named account contact', (t) => (t.account_contact ? yes : no)],
+  ['Bulk pricing', (t) => (t.bulk_pricing ? 'On request' : no)],
+  ['Batch reservation', (t) => (t.batch_reservation ? 'On request' : no)],
+  ['Net-30 invoicing', (t) => (t.net30 ? 'Verified institutions, on approval' : no)],
+];
+const faqs: [string, string][] = [
+  ['Is the credit really the full fee on Black?', `Yes. Pay ${usd(black.fee_usd)} and ${usd(black.credit_usd)} lands in your account as store credit right away.`],
+  ['When does my credit expire?', 'At the end of your membership year. Renewing adds a fresh balance; unused credit from the year before does not carry over.'],
+  ['Can I use credit and my discount together?', 'Yes. Your member discount comes off first, then credit pays toward the rest, shipping included. If an order costs more than your balance, your card pays the difference.'],
+  ['Can I upgrade from Graphite to Black?', `Yes, any time. You pay the ${usd(black.fee_usd - graphite.fee_usd)} difference and get ${usd(black.credit_usd - graphite.credit_usd)} of extra credit right away. Your renewal date stays the same.`],
+  ['What if I cancel?', 'Turn off auto-renew from your account. Your benefits and credit stay active until the end of your membership year. Fees are not refunded.'],
+  ['Do members receive different products?', 'No. Every member orders the same compounds, from the same lots, with the same documentation. Membership changes pricing, credit, shipping and service, and the colour of your vial labels marks your tier only.'],
+  ['Does a promo code add to my discount?', `No. Member discounts and promo codes do not combine; checkout applies whichever gives you the lower price. No order is discounted by more than ${cap}%.`],
+];
 ---
-<Policy title="Membership status" description={`How ${site.brand} membership status works: Navy, Graphite and Black, earned by what you order over 12 months. No sign-up and no fee.`}>
-<p>Every customer earns status from what they order over a rolling 12 months. There is no sign-up, no application and no fee: reaching the spend is the only requirement.</p>
+<Base title="Membership" description={`${site.brand} membership: Graphite and Black return their fee as store credit on day one, then take ${graphite.discount_pct}% or ${black.discount_pct}% off every order for a year. Navy is free.`}>
+  <div class="mp">
+    <section class="mp-top theme-dark" aria-labelledby="mp-title">
+      <div class="container">
+        <header class="mp-head">
+          <p class="eyebrow">Membership</p>
+          <h1 id="mp-title">Membership that <span>pays you back.</span></h1>
+          <p class="lede">Join Graphite or Black and your membership fee comes back as store credit, ready to spend today.</p>
+        </header>
+        <MembershipTiers headingLevel="h2" />
+        <p class="mp-same">The same compounds, lots and documentation at every level. Your tier changes what you pay, never what you receive.</p>
+      </div>
+    </section>
 
-<h2>The levels</h2>
-<table>
-  <thead><tr><th scope="col">Level</th><th scope="col">Spend in 12 months</th><th scope="col">Pricing</th><th scope="col">Shipping</th></tr></thead>
-  <tbody>
-    {levels.map((l) => (
-      <tr>
-        <th scope="row">{l.name}</th>
-        <td>{l.min_usd === 0 ? 'Any order' : usd(l.min_usd)}</td>
-        <td>{l.discount_pct ? `${l.discount_pct}% off every order` : 'Standard'}</td>
-        <td>{l.free_shipping ? 'Free on every order' : `Free over ${usd(site.free_shipping_over_usd)}`}</td>
-      </tr>
-    ))}
-  </tbody>
-</table>
-<p>Black members' in-stock orders ship the same business day, and Black members hear about new products first.</p>
+    <section class="mp-calc" aria-labelledby="calc-title">
+      <div class="container calc-grid">
+        <div class="calc-intro">
+          <p class="eyebrow">Savings calculator</p>
+          <h2 id="calc-title">What a year costs <span>on each tier.</span></h2>
+          <p>Enter what your lab typically orders. The yearly cost is the membership fee plus whatever your discounted orders come to beyond your credit.</p>
+          {gFrom && bFrom && <p class="calc-rule">At list prices, Graphite costs less than Navy from about <strong>{usd(gFrom)}</strong> of orders a year, and Black costs less than Graphite from about <strong>{usd(bFrom)}</strong>.</p>}
+        </div>
+        <form class="calc" data-calc data-cfg={JSON.stringify(cfg)} onsubmit="return false">
+          <div class="calc-inputs">
+            <label><span>Typical order</span><span class="field-money"><span aria-hidden="true">$</span><input type="number" name="perOrder" min="0" step="10" value="300" inputmode="numeric" /></span></label>
+            <label><span>Orders per year</span><input type="number" name="orders" min="0" max="365" step="1" value="6" inputmode="numeric" /></label>
+          </div>
+          <ul class="calc-out" aria-live="polite">
+            {cfg.tiers.map((t) => (
+              <li data-tier={t.id}>
+                <span class="calc-name">{t.name}</span>
+                <span class="calc-detail" data-detail></span>
+                <span class="calc-cost" data-cost></span>
+                <span class="calc-best">Lowest cost</span>
+              </li>
+            ))}
+          </ul>
+          <p class="calc-note">Product prices only. Shipping and Navy's one-time reorder discount are left out, and credit you do not spend is not paid back.</p>
+        </form>
+      </div>
+    </section>
 
-<h2>How status is counted</h2>
-<ul>
-<li><strong>What counts.</strong> The product total of paid orders, after any member pricing. Shipping, tax and refunded orders do not count.</li>
-<li><strong>Moving up.</strong> You move up the moment your 12-month total reaches a level. The order that crosses the line counts.</li>
-<li><strong>Keeping it.</strong> A level holds for 12 months after you reach it, whatever you order in that time.</li>
-<li><strong>Afterwards.</strong> Status is recalculated when the 12 months end, and drops by at most one level a year.</li>
-<li><strong>Your email is your account.</strong> Status follows the email used at checkout. To merge two addresses, write to <a href={`mailto:${site.contact_email}`}>{site.contact_email}</a>.</li>
-</ul>
+    <section class="mp-compare" aria-labelledby="compare-title">
+      <div class="container">
+        <p class="eyebrow">Compare</p>
+        <h2 id="compare-title">Every tier, <span>side by side.</span></h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Membership comparison, scroll sideways on small screens">
+          <table>
+            <thead><tr><th scope="col"><span class="visually-hidden">Benefit</span></th>{cfg.tiers.map((t) => <th scope="col" class={`th-${t.id}`}>{t.name}<span>{t.tagline}</span></th>)}</tr></thead>
+            <tbody>{rows.map(([label, f]) => <tr><th scope="row">{label}</th>{cfg.tiers.map((t) => <td class:list={[{ dash: f(t) === no }]}>{f(t)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
-<h2>Seeing your status at checkout</h2>
-<p>Enter your email at checkout and choose <em>Email me a code</em>. Once you confirm the code, checkout shows your level, your member pricing and how far you are from the next level. Your device is remembered for 90 days. The code keeps member pricing tied to the person who earned it.</p>
+    <section class="mp-how" aria-labelledby="how-title">
+      <div class="container">
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-title">Three steps, <span>one year of savings.</span></h2>
+        <ol class="steps">
+          <li><span class="n">01</span><h3>Choose your tier</h3><p>Pay the annual fee once by card. Confirm your email and you are set; there is no separate sign-up.</p></li>
+          <li><span class="n">02</span><h3>Your credit lands instantly</h3><p>{usd(graphite.credit_usd)} on Graphite, {usd(black.credit_usd)} on Black, in your account the moment payment clears. Spend it on any order, shipping included.</p></li>
+          <li><span class="n">03</span><h3>Save on every order for 12 months</h3><p>Your discount comes off automatically at checkout, then credit pays toward the rest. Membership renews yearly with a fresh balance.</p></li>
+        </ol>
+      </div>
+    </section>
 
-<h2>The same products at every level</h2>
-<p>Members' orders ship with vial labels and a card in the colour of their level. The colour marks membership status only: the compound, the lot and its documentation are the same at every level. Every product is supplied for laboratory research use only.</p>
-</Policy>
+    <section class="mp-faq" aria-labelledby="faq-title">
+      <div class="container faq-grid">
+        <div><p class="eyebrow">FAQ</p><h2 id="faq-title">Membership <span>questions.</span></h2><p class="faq-contact">Anything else? Write to <a href={`mailto:${site.contact_email}`}>{site.contact_email}</a>.</p></div>
+        <div class="faq-list">
+          {faqs.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}
+        </div>
+      </div>
+    </section>
+
+    <section class="mp-terms" aria-labelledby="terms-title">
+      <div class="container terms-grid">
+        <h2 id="terms-title" class="eyebrow">Membership terms</h2>
+        <ul>
+          <li>Graphite and Black are paid yearly, up front, and renew automatically until you turn renewal off. Fees are not refunded.</li>
+          <li>Store credit expires at the end of the membership year. It has no cash value and is non-refundable and non-transferable, and it cannot pay a membership fee.</li>
+          <li>If an order paid with credit is refunded, the credit returns with its original expiry date, unless that date has passed.</li>
+          <li>Navy's {navy.reorder_discount_pct}% applies once, to an account's second order. No order is discounted by more than {cap}%, and member discounts do not combine with promo codes.</li>
+          <li>Moves to a lower tier take effect at renewal. Without renewal, an account returns to Navy at the end of its membership year.</li>
+        </ul>
+        <div class="ruo"><p class="compliance">{site.compliance_line}</p><p>{site.ruo_line} <a href="/legal/research-use-only/">Research use policy</a></p></div>
+      </div>
+    </section>
+  </div>
+</Base>
+<script>
+  import { yearlyCost, memberPrice, type MembershipConfig } from '../lib/membership-rules';
+  const form = document.querySelector<HTMLFormElement>('[data-calc]');
+  if (form) {
+    const cfg: MembershipConfig = JSON.parse(form.dataset.cfg!);
+    const fmt = (c: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(c / 100);
+    const update = () => {
+      const per = Math.max(0, Math.round(Number((form.elements.namedItem('perOrder') as HTMLInputElement).value) * 100) || 0);
+      const n = Math.max(0, Math.min(365, Math.floor(Number((form.elements.namedItem('orders') as HTMLInputElement).value)) || 0));
+      const costs = cfg.tiers.map((t) => yearlyCost(cfg, t, per, n));
+      const best = Math.min(...costs);
+      cfg.tiers.forEach((t, i) => {
+        const li = form.querySelector<HTMLElement>(`[data-tier="${t.id}"]`)!;
+        const spend = memberPrice(per, t, cfg) * n;
+        li.querySelector('[data-cost]')!.textContent = fmt(costs[i]);
+        li.querySelector('[data-detail]')!.textContent = t.fee_usd
+          ? `${fmt(t.fee_usd * 100)} fee, ${fmt(spend)} of orders after ${t.discount_pct}% off, ${fmt(Math.min(spend, t.credit_usd * 100))} paid by credit`
+          : `${fmt(spend)} of orders at list price`;
+        li.classList.toggle('is-best', per * n > 0 && costs[i] === best && costs.filter((c) => c === best).length === 1);
+      });
+    };
+    form.addEventListener('input', update);
+    update();
+  }
+</script>
+<style>
+  .mp { --sans: 'Manrope', 'Helvetica Neue', Arial, sans-serif; font-family: var(--sans); }
+  .mp h2 { font-size: clamp(30px, 3.2vw, 44px); font-weight: 800; line-height: 1.1; letter-spacing: -.045em; margin-top: 16px; }
+  .mp h2 span, .mp h1 span { color: var(--text-dim); }
+  .mp .eyebrow { color: var(--gold); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .mp-top { padding-block: clamp(72px, 9vw, 120px) 72px; }
+  .mp-head { display: grid; justify-items: center; text-align: center; gap: 20px; max-width: 780px; margin: 0 auto 56px; }
+  .mp-head h1 { font-size: clamp(42px, 6vw, 76px); font-weight: 800; line-height: 1.02; letter-spacing: -.055em; }
+  .mp-head h1 span { color: var(--seedpearl); }
+  .lede { font-size: 18px; line-height: 1.7; color: var(--text-dim); max-width: 48ch; }
+  .mp-same { margin-top: 32px; text-align: center; font-size: 14px; color: var(--text-dim); }
+
+  .mp-calc { background: var(--paper); padding-block: 112px; }
+  .calc-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); gap: clamp(40px, 7vw, 96px); align-items: start; }
+  .calc-intro { display: grid; gap: 20px; align-content: start; }
+  .calc-intro p { color: var(--text-dim); font-size: 15px; line-height: 1.75; max-width: 44ch; }
+  .calc-intro .calc-rule { padding-top: 20px; border-top: var(--hairline); color: var(--text); }
+  .calc { display: grid; gap: 24px; padding: clamp(24px, 3.4vw, 40px); background: #FFFFFF; border: var(--hairline); border-radius: var(--radius); }
+  .calc-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .calc label { display: grid; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
+  .calc input { width: 100%; min-height: 52px; padding: 12px 14px; font: 600 20px/1 var(--sans); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
+  .calc input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .field-money { position: relative; display: block; }
+  .field-money > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 600; color: var(--text-dim); }
+  .field-money input { padding-left: 30px; }
+  .calc-out { list-style: none; margin: 0; padding: 0; display: grid; border-top: var(--hairline); }
+  .calc-out li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; grid-template-areas: "name detail cost" "name detail best"; column-gap: 16px; align-items: center; padding: 18px 12px; border-bottom: var(--hairline); transition: background-color .2s; }
+  .calc-name { grid-area: name; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  .calc-detail { grid-area: detail; font-size: 12px; line-height: 1.55; color: var(--text-dim); }
+  .calc-cost { grid-area: cost; font-size: 24px; font-weight: 800; letter-spacing: -.03em; text-align: right; font-variant-numeric: tabular-nums; }
+  .calc-best { grid-area: best; justify-self: end; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-ink); visibility: hidden; }
+  .calc-out li.is-best { background: var(--ink); color: #F7F4EE; border-radius: var(--radius-sm); border-bottom-color: transparent; }
+  .calc-out li.is-best .calc-detail { color: #B9BBC5; }
+  .calc-out li.is-best .calc-best { visibility: visible; color: #E6DAC4; }
+  .calc-note { font-size: 12px; line-height: 1.6; color: var(--text-dim); }
+
+  .mp-compare { padding-block: 112px; }
+  .table-wrap { margin-top: 40px; overflow-x: auto; border-top: 1px solid var(--ink); }
+  table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px; }
+  thead th { padding: 20px 16px; text-align: left; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; vertical-align: bottom; }
+  thead th span { display: block; margin-top: 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-dim); }
+  thead th.th-black { background: var(--ink); color: #F7F4EE; }
+  thead th.th-black span { color: #B9BBC5; }
+  tbody th { padding: 16px; text-align: left; font-weight: 600; width: 28%; }
+  tbody td { padding: 16px; color: var(--text); width: 24%; }
+  tbody tr { border-top: var(--hairline); }
+  tbody td:last-child { background: #ECE7DB; }
+  td.dash { color: var(--text-faint); }
+
+  .mp-how { background: var(--paper); padding-block: 112px; }
+  .steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  .steps li { display: grid; gap: 12px; align-content: start; padding-top: 24px; border-top: 1px solid var(--ink); }
+  .steps .n { font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--gold-ink); }
+  .steps h3 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .steps p { font-size: 14px; line-height: 1.7; color: var(--text-dim); max-width: 38ch; }
+
+  .mp-faq { padding-block: 112px; }
+  .faq-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr); gap: clamp(40px, 7vw, 100px); }
+  .faq-contact { margin-top: 20px; font-size: 14px; color: var(--text-dim); }
+  .faq-contact a { color: var(--gold-ink); }
+  .faq-list { border-top: var(--hairline); }
+  details { border-bottom: var(--hairline); }
+  summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 24px; padding: 22px 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-weight: 400; font-size: 22px; line-height: 1; color: var(--text-dim); transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { padding: 0 0 24px; font-size: 15px; line-height: 1.75; color: var(--text-dim); max-width: 62ch; }
+
+  .mp-terms { background: var(--paper); padding-block: 72px 96px; border-top: var(--hairline); }
+  .terms-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr); gap: clamp(40px, 7vw, 100px); }
+  .terms-grid h2.eyebrow { margin: 0; font-size: 11px; letter-spacing: .18em; font-weight: 600; line-height: 1.2; }
+  .terms-grid ul { margin: 0; padding-left: 18px; display: grid; gap: 10px; font-size: 13px; line-height: 1.7; color: var(--text-dim); }
+  .ruo { grid-column: 2; display: grid; gap: 8px; padding-top: 24px; border-top: var(--hairline); font-size: 13px; color: var(--text-dim); }
+  .ruo a { color: var(--gold-ink); }
+
+  @media (max-width: 900px) {
+    .calc-grid, .faq-grid, .terms-grid { grid-template-columns: 1fr; }
+    .ruo { grid-column: auto; }
+    .steps { grid-template-columns: 1fr; gap: 24px; }
+  }
+  @media (max-width: 767px) {
+    .mp-calc, .mp-compare, .mp-how, .mp-faq { padding-block: 72px; }
+    .lede { font-size: 16px; }
+    .calc-inputs { grid-template-columns: 1fr; }
+    .calc-out li { grid-template-columns: 1fr auto; grid-template-areas: "name cost" "detail detail" "best best"; row-gap: 6px; }
+    .calc-best { justify-self: start; }
+  }
+</style>

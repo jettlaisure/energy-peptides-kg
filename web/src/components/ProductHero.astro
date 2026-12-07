@@ -29,6 +29,10 @@ const lede = p.components.length > 1
   ? `Supplied as a lyophilized powder, all ${p.components.length} peptides together in a single sealed 3 mL vial.`
   : p.components.map((c) => c.summary).filter(Boolean).join(' ');
 const more = HERO_VIEWS.length - 3;
+// Member prices under the list price (membership spec, "Upgrade prompts"): Graphite and Black, from site.yaml.
+import { memberPrice, type MembershipConfig } from '../lib/membership-rules';
+const memberCfg = (site as any).membership as MembershipConfig;
+const memberTiers = memberCfg.tiers.filter((t) => t.discount_pct > 0);
 ---
 <section class="hero" data-hero aria-label={f.name}>
   <div class="hero-info">
@@ -89,6 +93,7 @@ const more = HERO_VIEWS.length - 3;
           <span class="hero-label">Price</span>
           <span class="hero-price"><span class="value price" data-price={cents(v.price_usd)}>{money(cents(v.price_usd))}</span> <span class="dim unit">{unitLabel(v)}</span></span>
         </div>
+        <a class="member-prices" href="/membership/">{memberTiers.map((t, i) => <>{i > 0 && <span aria-hidden="true"> · </span>}<span>{t.name} {money(memberPrice(cents(v.price_usd), t, memberCfg))}</span></>)}<span class="sr-only"> member prices. About membership</span></a>
         {orderingOpen
           ? <form class="add" data-add-to-cart data-sku={v.sku} data-name={v.name}>
               <label class="qty"><span class="sr-only">Quantity</span><input type="number" name="qty" min="1" max="20" value="1" inputmode="numeric" /></label>
@@ -385,6 +390,8 @@ const more = HERO_VIEWS.length - 3;
   .hero-stock .dim { text-transform: none; letter-spacing: 0; font-weight: 400; }
   .hero-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 16px; border-block: var(--hairline); }
   .hero-price { white-space: nowrap; }
+  .member-prices { display: block; margin-top: -4px; font-size: 13px; color: var(--text-dim); text-decoration: none; font-variant-numeric: tabular-nums; }
+  .member-prices:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
   .hero-price .price { display: inline-block; font-size: 32px; font-weight: 500; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
   .hero-price .unit { font-size: 13px; }
 

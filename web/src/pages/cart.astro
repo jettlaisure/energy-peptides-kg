@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { products, site, productHref } from '../lib/catalog';
 import { orderingOpen, orderingClosedLine, orderingClosedNote } from '../lib/ordering';
+const graphite = (site as any).membership.tiers.find((t: any) => t.id === 'graphite');
 const lite = products.map((p) => ({ sku: p.sku, name: p.name, href: productHref(p), price: Math.round(Number(p.price_usd) * 100), in_stock: p.in_stock && p.status === 'active' }));
 ---
 <Base title="Cart" description="Your cart.">
@@ -25,6 +26,7 @@ const lite = products.map((p) => ({ sku: p.sku, name: p.name, href: productHref(
         <div><span class="dim">Shipping <span class="faint">({site.shipping_method}, {site.ships_to})</span></span><span class="value" data-ship></span></div>
         <div class="grand"><span>Total</span><span class="value" data-total></span></div>
         <p class="faint t-small">Sales tax, where applicable, is calculated on the invoice.</p>
+        <p class="upsell" data-upsell data-pct={graphite.discount_pct} data-credit={graphite.credit_usd * 100} hidden><span data-upsell-text></span> <a href="/membership/join/?tier=graphite&amp;next=/cart/">Join Graphite</a></p>
         <a class="btn btn-primary" href="/checkout/">Continue to checkout <span aria-hidden="true">→</span></a>
         <p class="compliance">{site.compliance_line}</p>
       </div>
@@ -62,12 +64,21 @@ const lite = products.map((p) => ({ sku: p.sku, name: p.name, href: productHref(
     root.querySelector('[data-subtotal]')!.textContent = fmt(subtotal);
     root.querySelector('[data-ship]')!.textContent = ship === 0 ? 'Free' : fmt(ship);
     root.querySelector('[data-total]')!.textContent = fmt(subtotal + ship);
+    // One quiet line for Navy customers (spec "Upgrade prompts"); members see nothing here.
+    const up = root.querySelector<HTMLElement>('[data-upsell]')!;
+    const save = Math.round((subtotal * Number(up.dataset.pct)) / 100);
+    up.hidden = paidMember || save === 0;
+    up.querySelector('[data-upsell-text]')!.textContent = `Graphite members would save ${fmt(save)} on this order, and get ${fmt(Number(up.dataset.credit))} in credit.`;
   }
+  let paidMember = false;
+  fetch('/api/member/me').then((r) => r.json()).then((me) => { paidMember = !!me.signedIn && me.tierId !== 'navy'; paint(); }).catch(() => {});
   root.addEventListener('change', (e) => { const t = e.target as HTMLInputElement; if (t.dataset.qty) { setQty(t.dataset.qty, Math.max(0, Math.min(20, Number(t.value) || 0))); paint(); } });
   root.addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLElement>('[data-remove]'); if (t) { setQty(t.dataset.remove!, 0); paint(); } });
   paint();
 </script>
 <style>
+  .upsell { width: min(100%, 22rem); font-size: 13px; line-height: 1.6; color: var(--text-dim); text-align: right; padding-top: 12px; border-top: var(--hairline); }
+  .upsell a { color: var(--gold-ink); white-space: nowrap; }
   .narrow { max-width: 52rem; display: grid; gap: var(--s5); }
   .narrow > *, .totals > * { min-width: 0; }
   h1 { font-size: clamp(40px, 5vw, 60px); font-weight: 500; letter-spacing: -.04em; }

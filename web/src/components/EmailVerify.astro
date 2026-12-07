@@ -1,0 +1,62 @@
+---
+/* Confirm an email with a 6-digit code (the same flow as checkout). Your email is your account: once confirmed, this
+   device is remembered for 90 days. Fires `member:verified` on document when done. Sits on a light (paper) surface. */
+interface Props { intro?: string }
+const { intro = 'Enter your email and we will send a 6-digit code. There is no password to remember.' } = Astro.props;
+---
+<form class="ev" data-ev novalidate>
+  <p class="ev-intro">{intro}</p>
+  <div class="ev-row">
+    <label class="ev-field"><span>Email</span><input type="email" name="email" autocomplete="email" required /></label>
+    <button class="btn ev-btn" type="submit" data-ev-send>Email me a code</button>
+  </div>
+  <div class="ev-row" data-ev-code hidden>
+    <label class="ev-field"><span>Code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits" /></label>
+    <button class="btn ev-btn" type="button" data-ev-check>Confirm</button>
+  </div>
+  <p class="ev-msg" data-ev-msg role="status" aria-live="polite"></p>
+</form>
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-ev]')) {
+    const email = form.elements.namedItem('email') as HTMLInputElement;
+    const code = form.elements.namedItem('code') as HTMLInputElement;
+    const codeRow = form.querySelector<HTMLElement>('[data-ev-code]')!;
+    const send = form.querySelector<HTMLButtonElement>('[data-ev-send]')!;
+    const check = form.querySelector<HTMLButtonElement>('[data-ev-check]')!;
+    const msg = form.querySelector<HTMLElement>('[data-ev-msg]')!;
+    const post = (path: string, body: unknown) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(async (r) => ({ ok: r.ok, data: await r.json().catch(() => ({})) })).catch(() => ({ ok: false, data: {} as any }));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) { msg.textContent = 'Enter a valid email address.'; email.focus(); return; }
+      send.disabled = true; msg.textContent = 'Sending…';
+      const { ok, data } = await post('/api/member/code', { email: email.value.trim() });
+      send.disabled = false;
+      if (!ok) { msg.textContent = data.error ?? 'The code could not be sent.'; return; }
+      codeRow.hidden = false; send.textContent = 'Send again'; code.focus();
+      msg.textContent = data.devCode ? `Test mode: your code is ${data.devCode}.` : `Code sent to ${email.value.trim()}. It expires in 10 minutes.`;
+    });
+    const confirm = async () => {
+      check.disabled = true;
+      const { ok, data } = await post('/api/member/verify', { email: email.value.trim(), code: code.value.trim() });
+      check.disabled = false;
+      if (!ok) { msg.textContent = data.error ?? 'That code could not be checked.'; return; }
+      msg.textContent = '';
+      document.dispatchEvent(new CustomEvent('member:verified'));
+    };
+    check.addEventListener('click', confirm);
+    code.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); confirm(); } });
+  }
+</script>
+<style>
+  .ev { display: grid; gap: 16px; }
+  .ev-intro { font-size: 14px; line-height: 1.65; color: var(--text-dim); }
+  .ev-row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+  .ev-row[hidden] { display: none; }
+  .ev-field { flex: 1 1 240px; display: grid; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
+  .ev-field input { min-height: 50px; padding: 12px 14px; font: 500 16px/1 var(--sans); color: var(--ink); background: #FFFFFF; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+  .ev-field input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ev-btn { min-height: 50px; background: var(--ink); color: #F7F4EE; border-color: var(--ink); font-weight: 600; }
+  .ev-btn:hover { background: var(--ink-lift); }
+  .ev-msg { font-size: 13px; color: var(--text-dim); min-height: 1.4em; }
+</style>

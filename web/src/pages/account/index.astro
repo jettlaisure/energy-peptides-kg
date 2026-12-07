@@ -1,0 +1,159 @@
+---
+/* Account (spec "Account page"): the credit balance as the hero number with its expiry beneath, savings this
+   membership year, a quiet reminder when credit is within 60 days of expiring, tier and renewal date, auto-renew
+   (turning it off is cancelling), upgrade. Your email is your account; there is no password. */
+import Base from '../../layouts/Base.astro';
+import EmailVerify from '../../components/EmailVerify.astro';
+import { site } from '../../lib/catalog';
+import type { MembershipConfig } from '../../lib/membership-rules';
+const cfg = (site as any).membership as MembershipConfig;
+---
+<Base title="Your account" description="Your Energy Peptides membership, store credit and savings.">
+  <section class="acct container" data-acct data-cfg={JSON.stringify(cfg)}>
+    <header class="acct-head">
+      <p class="eyebrow">Account</p>
+      <h1>Your account</h1>
+    </header>
+
+    <div class="paper signin" data-signin hidden>
+      <h2>Sign in with your email</h2>
+      <EmailVerify intro="Every customer is a Navy member, free. Confirm your email to see your tier, store credit and member pricing. This device is remembered for 90 days." />
+    </div>
+
+    <p class="notice welcome" data-welcome hidden></p>
+
+    <div class="acct-grid" data-view hidden>
+      <section class="credit-card theme-dark" aria-labelledby="credit-label">
+        <p class="eyebrow" data-tier-line></p>
+        <p id="credit-label" class="c-label">Store credit</p>
+        <p class="c-balance" data-balance></p>
+        <p class="c-expiry" data-expiry></p>
+        <p class="c-remind" data-remind hidden></p>
+        <a class="c-shop" href="/products/">Spend it in the catalog <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="paper details" aria-label="Membership details">
+        <p class="saved" data-saved hidden></p>
+        <dl>
+          <div><dt>Tier</dt><dd data-tier></dd></div>
+          <div data-row-discount><dt>Discount</dt><dd data-discount></dd></div>
+          <div data-row-renew><dt>Renews</dt><dd data-renews></dd></div>
+          <div data-row-auto><dt>Auto-renew</dt><dd><label class="switch"><input type="checkbox" data-auto /><span data-auto-label></span></label></dd></div>
+          <div><dt>Email</dt><dd data-email></dd></div>
+        </dl>
+        <p class="auto-note" data-auto-note hidden></p>
+        <div class="actions" data-actions></div>
+        <button class="btn btn-quiet signout" type="button" data-signout>Sign out on this device</button>
+      </section>
+    </div>
+    <p class="compliance acct-ruo">{site.compliance_line}</p>
+  </section>
+</Base>
+<script>
+  import type { MembershipConfig } from '../../lib/membership-rules';
+  const root = document.querySelector<HTMLElement>('[data-acct]')!;
+  const cfg: MembershipConfig = JSON.parse(root.dataset.cfg!);
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const fmt = (c: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
+  const date = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const DAY = 86_400_000;
+
+  async function load() {
+    const me = await fetch('/api/member/me').then((r) => r.json()).catch(() => ({ signedIn: false }));
+    $('[data-signin]').hidden = !!me.signedIn;
+    $('[data-view]').hidden = !me.signedIn;
+    if (!me.signedIn) return;
+    const tier = cfg.tiers.find((t) => t.id === me.tierId)!;
+    const paid = tier.fee_usd > 0;
+
+    if (new URLSearchParams(location.search).get('welcome') && paid) {
+      const w = $('[data-welcome]'); w.hidden = false;
+      w.textContent = `Welcome to ${tier.name}. Your credit is ready to spend, and ${tier.discount_pct}% comes off every order automatically.`;
+    }
+    $('[data-tier-line]').textContent = `${tier.name} member`;
+    $('[data-balance]').textContent = fmt(me.credit);
+    $('[data-expiry]').textContent = me.credit > 0 && me.creditExpires ? `To use by ${date(me.creditExpires)}` : paid ? 'No credit left this membership year' : 'Graphite and Black return their fee as credit';
+    const remind = $('[data-remind]');
+    remind.hidden = !(me.credit > 0 && me.creditExpires && Date.parse(me.creditExpires) - Date.now() <= 60 * DAY);
+    if (!remind.hidden) remind.textContent = `${fmt(me.credit)} in credit expires on ${date(me.creditExpires)}.`;
+
+    const saved = $('[data-saved]');
+    saved.hidden = !paid;
+    if (paid) saved.innerHTML = `You've saved <strong>${fmt(me.saved)}</strong> this membership year.`;
+    $('[data-tier]').textContent = `${tier.name} · ${tier.tagline}`;
+    $('[data-discount]').textContent = paid ? `${tier.discount_pct}% off every order`
+      : me.reorderAvailable ? `Your next order is ${tier.reorder_discount_pct}% off`
+      : me.priorOrders === 0 ? `${tier.reorder_discount_pct}% off your second order, once` : 'Standard pricing';
+    $('[data-row-renew]').hidden = !paid;
+    $('[data-row-auto]').hidden = !paid;
+    $('[data-email]').textContent = me.email;
+    if (paid) {
+      $('[data-renews]').textContent = date(me.end);
+      const auto = $<HTMLInputElement>('[data-auto]');
+      const setAuto = (on: boolean) => {
+        auto.checked = on;
+        $('[data-auto-label]').textContent = on ? 'On' : 'Off';
+        const note = $('[data-auto-note]'); note.hidden = on;
+        note.textContent = `Renewal is off. Your ${tier.name} benefits and credit stay active until ${date(me.end)}, then your account returns to Navy. Fees are not refunded.`;
+      };
+      setAuto(me.autoRenew !== false);
+      auto.onchange = async () => {
+        if (!auto.checked || confirm(`Turn auto-renew back on? ${tier.name} will renew on ${date(me.end)} for ${fmt(tier.fee_usd * 100)}.`)) {
+          const r = await fetch('/api/member/auto-renew', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ on: auto.checked }) }).then((x) => x.json()).catch(() => null);
+          setAuto(r ? r.autoRenew : !auto.checked);
+        } else auto.checked = false;
+      };
+    }
+    const actions = $('[data-actions]'); actions.innerHTML = '';
+    for (const o of me.options as { id: string; name: string; charge: number; credit: number; kind: string }[]) {
+      const a = document.createElement('a');
+      a.className = `act act-${o.id}`; a.href = `/membership/join/?tier=${o.id}`;
+      a.innerHTML = `<span></span><small></small>`;
+      a.querySelector('span')!.textContent = o.kind === 'upgrade' ? `Upgrade to ${o.name}` : `Join ${o.name}`;
+      a.querySelector('small')!.textContent = o.kind === 'upgrade' ? `${fmt(o.charge)} now, ${fmt(o.credit)} more credit` : `${fmt(o.charge)} a year, ${fmt(o.credit)} back as credit`;
+      actions.appendChild(a);
+    }
+  }
+  $('[data-signout]').addEventListener('click', async () => { await fetch('/api/member/signout', { method: 'POST' }).catch(() => {}); load(); });
+  document.addEventListener('member:verified', load);
+  load();
+</script>
+<style>
+  .acct { padding-block: 48px 112px; font-family: 'Manrope', 'Helvetica Neue', Arial, sans-serif; }
+  .acct-head { display: grid; gap: 12px; margin-bottom: 40px; }
+  .acct-head .eyebrow { color: var(--gold); }
+  h1 { font-size: clamp(38px, 5vw, 60px); font-weight: 800; letter-spacing: -.05em; line-height: 1.05; }
+  .signin { max-width: 640px; padding: clamp(24px, 4vw, 44px); display: grid; gap: 20px; }
+  .signin h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  .welcome { margin-bottom: 24px; }
+  .acct-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: stretch; }
+  .credit-card { padding: clamp(28px, 4vw, 48px); border-radius: var(--radius); display: flex; flex-direction: column; gap: 6px; }
+  .credit-card .eyebrow { color: var(--gold); margin-bottom: 28px; }
+  .c-label { font-size: 14px; color: var(--text-dim); }
+  .c-balance { font-size: clamp(64px, 8vw, 104px); font-weight: 800; letter-spacing: -.06em; line-height: .95; color: var(--seedpearl); font-variant-numeric: tabular-nums; }
+  .c-expiry { margin-top: 10px; font-size: 15px; color: var(--text); }
+  .c-remind { margin-top: 16px; padding: 10px 14px; border: 1px solid rgba(230, 218, 196, .35); border-radius: var(--radius-sm); font-size: 13px; color: var(--seedpearl); }
+  .c-shop { margin-top: auto; padding-top: 32px; display: inline-flex; gap: 10px; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; }
+  .details { padding: clamp(24px, 4vw, 44px); display: grid; gap: 24px; align-content: start; color: var(--paper-text); }
+  .saved { font-size: 20px; letter-spacing: -.01em; }
+  .saved strong { font-weight: 800; }
+  dl { margin: 0; display: grid; border-top: 1px solid var(--paper-rule); }
+  dl > div { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-block: 14px; border-bottom: 1px solid var(--paper-rule); font-size: 14px; }
+  dl > div[hidden] { display: none; }
+  dt { color: var(--paper-dim); }
+  dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+  .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+  .switch input { width: 18px; height: 18px; accent-color: var(--ink); }
+  .auto-note { font-size: 13px; line-height: 1.6; color: var(--paper-dim); }
+  .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .actions:empty { display: none; }
+  .actions :global(.act) { display: grid; gap: 4px; padding: 18px 20px; border: 1px solid var(--ink); border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; transition: background-color .2s, color .2s; }
+  .actions :global(.act span) { font-weight: 700; font-size: 15px; }
+  .actions :global(.act small) { font-size: 12px; color: var(--paper-dim); }
+  .actions :global(.act-black) { background: var(--ink); color: #F7F4EE; }
+  .actions :global(.act-black small) { color: #B9BBC5; }
+  .actions :global(.act:hover) { text-decoration: none; background: var(--ink-lift); color: #F7F4EE; }
+  .signout { justify-self: start; }
+  .acct-ruo { margin-top: 40px; }
+  @media (max-width: 860px) { .acct-grid { grid-template-columns: 1fr; } }
+</style>

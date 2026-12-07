@@ -1,0 +1,212 @@
+---
+/* Join Graphite or Black, or upgrade Graphite → Black (spec "Joining", "Upgrades"). Card only: store credit never pays
+   a membership fee. The cart is untouched, so ?next=/checkout/ returns the buyer to it with member pricing. */
+import Base from '../../../layouts/Base.astro';
+import EmailVerify from '../../../components/EmailVerify.astro';
+import { site } from '../../../lib/catalog';
+import { orderingOpen, orderingClosedLine, orderingClosedNote } from '../../../lib/ordering';
+import type { MembershipConfig } from '../../../lib/membership-rules';
+const cfg = (site as any).membership as MembershipConfig;
+const paidTiers = cfg.tiers.filter((t) => t.fee_usd > 0);
+const paymentMode = import.meta.env.PUBLIC_PAYMENT_MODE ?? 'stub';
+const tokenizerEnv = import.meta.env.PUBLIC_TOKENIZER_ENV === 'sandbox' ? 'sandbox' : 'production';
+const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
+---
+<Base title="Join membership" description="Join Graphite or Black. Your membership fee comes back as store credit, ready to spend today.">
+  <section class="join container">
+    <a class="back" href="/membership/"><span aria-hidden="true">←</span> Membership</a>
+    <header class="join-head">
+      <p class="eyebrow">Membership</p>
+      <h1 data-title>Join</h1>
+    </header>
+
+    {!orderingOpen ? (
+      <div class="paper closed"><p class="t-sub">{orderingClosedLine}</p><p>Membership opens when ordering does. {orderingClosedNote}</p><a class="btn btn-secondary" href="/membership/">Back to membership</a></div>
+    ) : (
+      <div class="join-grid" data-join data-mode={paymentMode} data-tokenizer-env={tokenizerEnv} data-tiers={JSON.stringify(paidTiers)}>
+        <div class="paper join-form">
+          <fieldset class="tier-pick">
+            <legend>Tier</legend>
+            <div class="pick">
+              {paidTiers.map((t) => (
+                <label class:list={['pick-opt', `pick-${t.id}`]}>
+                  <input type="radio" name="tier" value={t.id} />
+                  <span class="pick-name">{t.name}</span>
+                  <span class="pick-fee">{usd(t.fee_usd)} a year</span>
+                  <span class="pick-credit">{usd(t.credit_usd)} credit · {t.discount_pct}% off</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <section class="step" data-step-email>
+            <h2>Your email</h2>
+            <p class="signed-in" data-signed-in hidden></p>
+            <div data-verify hidden><EmailVerify intro="Your email is your account. Confirm it with a 6-digit code and your membership, credit and member pricing follow it." /></div>
+          </section>
+
+          <form class="step" data-pay hidden novalidate>
+            <h2>Payment</h2>
+            <div class="grid-2">
+              <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" autocomplete="given-name" required /></div>
+              <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" autocomplete="family-name" required /></div>
+            </div>
+            <div class="stack" data-card-fields hidden={paymentMode === 'stub'}>
+              <p class="hint">Card details go directly to the payment tokenizer and never touch our servers.</p>
+              <div class="field"><label for="cardholderName">Name on card</label><input id="cardholderName" name="cardholderName" autocomplete="cc-name" /></div>
+              <div class="field"><label for="cardNumber">Card number</label><input id="cardNumber" name="cardNumber" autocomplete="cc-number" inputmode="numeric" /></div>
+              <div class="grid-2">
+                <div class="field"><label for="expiryDate">Expiry (MM/YY)</label><input id="expiryDate" name="expiryDate" autocomplete="cc-exp" placeholder="MM/YY" /></div>
+                <div class="field"><label for="cvc">Security code</label><input id="cvc" name="cvc" autocomplete="cc-csc" inputmode="numeric" /></div>
+              </div>
+            </div>
+            {paymentMode === 'stub' && <p class="notice">Test mode. No card is charged and no card number is required.</p>}
+            <label class="check"><input type="checkbox" name="attestation" required /><span>{site.attestation}</span></label>
+            <label class="check"><input type="checkbox" name="terms" required /><span>I understand the membership renews yearly until I turn renewal off, the fee is not refunded, and store credit has no cash value and expires at the end of the membership year. <a href="/membership/#terms-title" target="_blank" rel="noopener">Membership terms</a></span></label>
+            <p class="notice notice-error" data-error hidden></p>
+            <button class="btn join-btn" type="submit" data-submit>Pay</button>
+            <p class="compliance">{site.compliance_line}</p>
+          </form>
+          <p class="notice" data-blocked hidden></p>
+        </div>
+
+        <aside class="summary theme-dark" data-summary aria-live="polite">
+          <p class="eyebrow" data-s-tier></p>
+          <p class="s-label">Store credit, ready today</p>
+          <p class="s-credit" data-s-credit></p>
+          <dl>
+            <div><dt>Charged today</dt><dd data-s-charge></dd></div>
+            <div><dt>Effective cost</dt><dd data-s-effective></dd></div>
+            <div><dt>Discount</dt><dd data-s-discount></dd></div>
+            <div><dt>Membership year</dt><dd data-s-term></dd></div>
+          </dl>
+          <p class="s-note" data-s-note>Store credit cannot be used to pay a membership fee.</p>
+        </aside>
+      </div>
+    )}
+  </section>
+</Base>
+<script>
+  import type { Tier } from '../../../lib/membership-rules';
+  const root = document.querySelector<HTMLElement>('[data-join]');
+  if (root) {
+    const tiers: Tier[] = JSON.parse(root.dataset.tiers!);
+    const params = new URLSearchParams(location.search);
+    const next = params.get('next') ?? '';
+    const fmt = (c: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
+    const date = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const radios = [...root.querySelectorAll<HTMLInputElement>('input[name="tier"]')];
+    const pay = $<HTMLFormElement>('[data-pay]'), verify = $('[data-verify]'), signedIn = $('[data-signed-in]'), blocked = $('[data-blocked]');
+    const submit = $<HTMLButtonElement>('[data-submit]'), errEl = $('[data-error]');
+    let me: any = null;
+
+    const chosen = () => radios.find((r) => r.checked)?.value ?? 'graphite';
+    const plan = () => {
+      const t = tiers.find((x) => x.id === chosen())!;
+      const opt = me?.signedIn ? (me.options as any[]).find((o) => o.id === t.id) : null;
+      const charge = opt ? opt.charge : t.fee_usd * 100, credit = opt ? opt.credit : t.credit_usd * 100;
+      const end = opt?.kind === 'upgrade' && me.end ? me.end : new Date(Date.now() + 365 * 86_400_000).toISOString();
+      return { t, opt, charge, credit, end, upgrade: opt?.kind === 'upgrade' };
+    };
+    const render = () => {
+      const p = plan();
+      root.querySelectorAll('.pick-opt').forEach((el) => el.classList.toggle('is-on', (el.querySelector('input') as HTMLInputElement).checked));
+      document.querySelector('[data-title]')!.textContent = p.upgrade ? `Upgrade to ${p.t.name}` : `Join ${p.t.name}`;
+      $('[data-s-tier]').textContent = `${p.t.name} · ${p.t.tagline}`;
+      $('[data-s-credit]').textContent = fmt(p.credit);
+      $('[data-s-charge]').textContent = fmt(p.charge);
+      $('[data-s-effective]').textContent = fmt(p.charge - p.credit);
+      $('[data-s-discount]').textContent = `${p.t.discount_pct}% off every order`;
+      $('[data-s-term]').textContent = p.upgrade ? `Until ${date(p.end)}, unchanged` : `Until about ${date(p.end)}`;
+      $('[data-s-note]').textContent = p.upgrade
+        ? `You pay the difference and get ${fmt(p.credit)} more credit now. Your renewal date stays the same.`
+        : 'Renews yearly until you turn renewal off. Store credit cannot be used to pay a membership fee.';
+      submit.textContent = `Pay ${fmt(p.charge)}`;
+      const blockedMsg = me?.signedIn && !p.opt ? (me.tierId === p.t.id ? `You are already a ${p.t.name} member, through ${date(me.end)}.` : `You are a ${me.tier} member. A move to a lower tier takes effect at renewal; write to us and we will arrange it.`) : '';
+      blocked.hidden = !blockedMsg; blocked.textContent = blockedMsg;
+      pay.hidden = !me?.signedIn || !!blockedMsg;
+    };
+    const load = async () => {
+      me = await fetch('/api/member/me').then((r) => r.json()).catch(() => ({ signedIn: false }));
+      verify.hidden = !!me.signedIn;
+      signedIn.hidden = !me.signedIn;
+      if (me.signedIn) signedIn.innerHTML = `Signed in as <strong></strong>. <a href="/account/">Your account</a>`, signedIn.querySelector('strong')!.textContent = me.email;
+      render();
+    };
+    const initial = params.get('tier');
+    (radios.find((r) => r.value === initial) ?? radios[0]).checked = true;
+    radios.forEach((r) => r.addEventListener('change', render));
+    document.addEventListener('member:verified', load);
+    render(); load();
+
+    const showError = (m: string) => { errEl.textContent = m; errEl.hidden = false; submit.disabled = false; render(); };
+    pay.addEventListener('submit', async (e) => {
+      e.preventDefault(); errEl.hidden = true;
+      if (!pay.reportValidity()) return;
+      submit.disabled = true; submit.textContent = 'Processing…';
+      const fd = new FormData(pay); const v = (k: string) => String(fd.get(k) ?? '').trim();
+      let tagadaToken = 'stub', scaRequired = false;
+      if (root.dataset.mode === 'tagada') {
+        try {
+          const { Tokenizer, createTagadaToken } = await import('@tagadapay/core-js');
+          const tok = new Tokenizer({ environment: root.dataset.tokenizerEnv as 'sandbox' | 'production' });
+          await tok.initialize();
+          const raw = await tok.tokenizeCardRaw({ cardNumber: v('cardNumber').replace(/\s+/g, ''), expiryDate: v('expiryDate'), cvc: v('cvc'), cardholderName: v('cardholderName') });
+          tagadaToken = createTagadaToken(raw); scaRequired = Boolean((raw as any)?.metadata?.auth?.scaRequired);
+        } catch { return showError('The card could not be verified. Check the number, expiry and security code and try again.'); }
+      }
+      const res = await fetch('/api/member/join', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ tier: chosen(), firstName: v('firstName'), lastName: v('lastName'), attestation: fd.get('attestation') === 'on', tagadaToken, scaRequired, next }) }).catch(() => null);
+      const out = res ? await res.json().catch(() => ({})) : {};
+      if (!res || !res.ok) return showError(out.error ?? 'We could not reach the server. Check your connection and try again.');
+      if (out.status === 'requires_action' && out.redirectUrl) { location.href = out.redirectUrl; return; }
+      if (out.status === 'paid') { location.href = next || '/account/?welcome=1'; return; }
+      showError(out.error ?? 'The payment was not approved. No charge was made.');
+    });
+  }
+</script>
+<style>
+  .join { padding-block: 40px 112px; font-family: 'Manrope', 'Helvetica Neue', Arial, sans-serif; }
+  .back { display: inline-flex; gap: 8px; font-size: 13px; color: var(--text-dim); text-decoration: none; }
+  .join-head { margin: 32px 0 40px; display: grid; gap: 12px; }
+  .join-head .eyebrow { color: var(--gold); }
+  h1 { font-size: clamp(38px, 5vw, 60px); font-weight: 800; letter-spacing: -.05em; line-height: 1.05; }
+  .closed { padding: 40px; display: grid; gap: 16px; justify-items: start; max-width: 640px; }
+  .join-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 32px; align-items: start; }
+  .join-form { padding: clamp(24px, 4vw, 44px); display: grid; gap: 40px; color: var(--paper-text); }
+  .join-form > *, fieldset, .field { min-width: 0; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend, .step h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 18px; padding: 0; }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pick-opt { position: relative; display: grid; gap: 4px; padding: 20px; border: 1px solid var(--paper-rule); border-radius: var(--radius); cursor: pointer; transition: border-color .2s, background-color .2s; }
+  .pick-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .pick-opt:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .pick-opt.is-on { border-color: var(--ink); background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--ink); }
+  .pick-name { font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  .pick-fee { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin-top: 8px; }
+  .pick-credit { font-size: 13px; color: var(--paper-dim); }
+  .step { display: grid; gap: 16px; }
+  .step[hidden] { display: none; }
+  .signed-in { font-size: 15px; }
+  .signed-in a { color: var(--gold-ink); margin-left: 4px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .hint { font-size: 12px; color: var(--paper-dim); }
+  .check { display: flex; gap: 12px; align-items: start; font-size: 14px; line-height: 1.65; }
+  .check input { margin: 3px 0 0; width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--ink); }
+  .check a { color: var(--gold-ink); }
+  .join-btn { justify-self: start; min-height: 54px; padding-inline: 28px; background: var(--ink); color: #F7F4EE; border-color: var(--ink); font-size: 16px; font-weight: 700; }
+  .join-btn:hover { background: var(--ink-lift); }
+  .notice-error { color: #8c2d2d; border-color: #8c2d2d; }
+  .summary { position: sticky; top: 100px; padding: 32px; border-radius: var(--radius); display: grid; gap: 4px; }
+  .summary .eyebrow { color: var(--gold); margin-bottom: 20px; }
+  .s-label { font-size: 13px; color: var(--text-dim); }
+  .s-credit { font-size: 64px; font-weight: 800; letter-spacing: -.055em; line-height: 1; color: var(--seedpearl); font-variant-numeric: tabular-nums; }
+  .summary dl { margin: 24px 0 0; display: grid; gap: 10px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .12); }
+  .summary dl div { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
+  .summary dt { color: var(--text-dim); }
+  .summary dd { margin: 0; font-weight: 600; text-align: right; }
+  .s-note { margin-top: 20px; font-size: 12px; line-height: 1.6; color: var(--text-dim); }
+  @media (max-width: 860px) { .join-grid { grid-template-columns: 1fr; } .summary { position: static; order: -1; } }
+  @media (max-width: 520px) { .pick, .grid-2 { grid-template-columns: 1fr; } }
+</style>

@@ -27,8 +27,9 @@ This repo is the company's memory and its playbook. Read this file, then use the
 - Orders live in Cloudflare D1, not the graph. `kg orders pull [--remote] --apply` writes `sold` ledger events;
   `.github/workflows/ledger.yml` does it every 2 hours, commits as `energy-peptides-ledger` and redeploys. A SessionStart
   hook in `.claude/settings.json` fast-forwards `main` at the start of every Claude session; if it reports it skipped, `git pull` by hand.
-- Membership status: Navy / Graphite ($500) / Black ($1,500) over 12 months, 10% / 15% off; config in `site.yaml`, see
-  `web/README.md`. Label and card colour mark status only; never imply better contents at a higher level.
+- Membership (since 2026-12-06): Navy free (10% off the first reorder, once); Graphite $299/yr with $225 credit, 15% off;
+  Black $799/yr with $799 credit, 25% off; no order discounted over 25%. Config in `site.yaml`, see `web/README.md`.
+  Label and card colour mark status only; never imply better contents at a higher level; certificates are not a tier perk.
 - Just-in-time SKUs (`fulfilment: just_in_time`, cap: kit cost minus one sale ≤ $120) sell at zero on hand; a paid order
   alerts the owner (`web/src/server/alerts.ts`) to buy the kit at Monārch, record the lot with `/inventory`, then ship.
 - Brand: `inbox/brand.html` is the authoritative Brand Reference v2.0 (2 Dec 2026); tokens in `web/src/styles/tokens.css`, rules in

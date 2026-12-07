@@ -22,9 +22,9 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
           <legend class="t-sub">Contact</legend>
           <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required /><span class="hint">Your order confirmation goes here.</span></div>
           <div class="member" data-member>
-            <p class="member-line" data-member-line>Member status: Graphite at $500 and Black at $1,500 spent in 12 months. <a href="/membership/" target="_blank" rel="noopener">How status works</a></p>
+            <p class="member-line" data-member-line>Members save 15% or 25% on every order and pay with store credit. <a href="/membership/join/?tier=graphite&amp;next=/checkout/">Join without losing your cart</a></p>
             <div class="member-verify" data-member-verify>
-              <p class="hint">Ordered before? Confirm your email to see your status and member pricing.</p>
+              <p class="hint">A member, or ordered before? Confirm your email for member pricing and store credit.</p>
               <div class="member-row">
                 <button class="btn btn-secondary" type="button" data-member-send>Email me a code</button>
                 <input class="member-code" data-member-code inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Verification code" hidden />
@@ -80,6 +80,9 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
         <div class="tot"><span class="dim">Shipping <span class="faint">({site.shipping_method})</span></span><span class="value" data-ship></span></div>
         <div class="tot"><span class="dim">Sales tax</span><span class="faint t-small">on invoice</span></div>
         <div class="tot grand"><span>Total</span><span class="value" data-total></span></div>
+        <div class="tot" data-credit-row hidden><span class="dim" data-credit-label>Store credit</span><span class="value" data-credit></span></div>
+        <div class="tot card-due" data-card-row hidden><span>Charged to card</span><span class="value" data-card></span></div>
+        <p class="credit-left t-small dim" data-credit-left hidden></p>
         <p class="t-small"><a class="btn btn-quiet" href="/cart/">Edit cart</a></p>
       </aside>
     </form>
@@ -98,18 +101,34 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
   let subtotal = 0;
   for (const l of lines) { const c = bySku.get(l.sku)!; subtotal += c.price * l.qty; const li = document.createElement('li'); li.innerHTML = `<span><span class="name">${c.name}</span> <span class="dim">× ${l.qty}</span></span><span class="value">${fmt(c.price * l.qty)}</span>`; ul.appendChild(li); }
   // Member pricing shown here mirrors the server, which re-checks it at /api/checkout (the server's price is charged).
-  let member: { level: string; discountPct: number; freeShipping: boolean } | null = null;
+  // Order of operations as the server (lib/membership-rules.ts priceOrder): discount, shipping, then credit, then card.
+  let member: { tier: string; discountPct: number; discountKind: string | null; freeShippingOver: number | null; credit: number; creditExpires: string | null } | null = null;
+  let cardDue = subtotal;
   const render = () => {
     const pct = member?.discountPct ?? 0;
     const discount = Math.round((subtotal * pct) / 100), net = subtotal - discount;
-    const ship = member?.freeShipping ? 0 : net >= Number(form.dataset.free) ? 0 : Number(form.dataset.shipping);
+    const over = member?.freeShippingOver;
+    const ship = over != null && net >= over * 100 ? 0 : net >= Number(form.dataset.free) ? 0 : Number(form.dataset.shipping);
+    const total = net + ship, credit = Math.min(member?.credit ?? 0, total);
+    cardDue = total - credit;
     form.querySelector('[data-subtotal]')!.textContent = fmt(subtotal);
-    const row = form.querySelector<HTMLElement>('[data-discount-row]')!;
-    row.hidden = discount === 0;
-    form.querySelector('[data-discount-label]')!.textContent = `${member?.level ?? 'Member'} pricing (${pct}% off)`;
+    form.querySelector<HTMLElement>('[data-discount-row]')!.hidden = discount === 0;
+    form.querySelector('[data-discount-label]')!.textContent = member?.discountKind === 'reorder' ? `First reorder (${pct}% off)` : `${member?.tier ?? 'Member'} discount (${pct}% off)`;
     form.querySelector('[data-discount]')!.textContent = `−${fmt(discount)}`;
     form.querySelector('[data-ship]')!.textContent = ship === 0 ? 'Free' : fmt(ship);
-    form.querySelector('[data-total]')!.textContent = fmt(net + ship);
+    form.querySelector('[data-total]')!.textContent = fmt(total);
+    form.querySelector<HTMLElement>('[data-credit-row]')!.hidden = credit === 0;
+    form.querySelector<HTMLElement>('[data-card-row]')!.hidden = credit === 0;
+    form.querySelector('[data-credit]')!.textContent = `−${fmt(credit)}`;
+    form.querySelector('[data-card]')!.textContent = fmt(cardDue);
+    const left = form.querySelector<HTMLElement>('[data-credit-left]')!;
+    left.hidden = !member || member.credit === 0;
+    if (member?.creditExpires) left.textContent = `Credit balance ${fmt(member.credit)}, to use by ${new Date(member.creditExpires).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}. ${fmt(member.credit - credit)} left after this order.`;
+    // Paid in full by credit: no card needed.
+    const cardFields = form.querySelector<HTMLElement>('[data-card-fields]')!;
+    if (form.dataset.mode !== 'stub') cardFields.hidden = cardDue === 0;
+    const submitBtn = form.querySelector<HTMLButtonElement>('[data-submit]');
+    if (submitBtn && !submitBtn.disabled) submitBtn.textContent = cardDue === 0 && credit > 0 ? 'Place order with credit' : 'Place order';
   };
   render();
 
@@ -130,7 +149,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
     if (!validEmail()) { lineEl.innerHTML = genericLine; verifyEl.hidden = !canVerify; render(); return; }
     const { data } = await post('/api/member/status', { email: emailEl.value.trim(), cartCents: subtotal }).catch(() => ({ data: {} as any }));
     if (data.verified) {
-      member = { level: data.level, discountPct: data.discountPct, freeShipping: data.freeShipping };
+      member = { tier: data.tier, discountPct: data.discountPct, discountKind: data.discountKind, freeShippingOver: data.freeShippingOver, credit: data.credit, creditExpires: data.creditExpires };
       lineEl.textContent = data.line; verifyEl.hidden = true;
     } else { if (data.canVerify === false) canVerify = false; lineEl.innerHTML = genericLine; verifyEl.hidden = !canVerify; }
     render();
@@ -171,7 +190,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
     const v = (k: string) => String(fd.get(k) ?? '').trim();
     let tagadaToken = 'stub';
     let scaRequired = false;
-    if (form.dataset.mode === 'tagada') {
+    if (form.dataset.mode === 'tagada' && cardDue > 0) {
       try {
         const { Tokenizer, createTagadaToken } = await import('@tagadapay/core-js');
         const tok = new Tokenizer({ environment: form.dataset.tokenizerEnv as 'sandbox' | 'production' });
@@ -233,5 +252,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
   .summary :global(.value) { color: var(--text); white-space: nowrap; }
   .tot { display: flex; justify-content: space-between; font-size: 14px; border-top: var(--hairline); padding-top: var(--s2); }
   .grand { font-weight: 700; font-size: 17px; color: var(--text); }
+  .card-due { font-weight: 700; color: var(--text); }
+  .credit-left { line-height: 1.6; }
   @media (max-width: 820px) { .co { grid-template-columns: 1fr; } .summary { position: static; } .form { padding: var(--s5); } }
 </style>

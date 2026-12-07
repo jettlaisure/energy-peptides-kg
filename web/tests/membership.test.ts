@@ -1,62 +1,102 @@
-/* Run: node --test web/tests/membership.test.ts (Node 22.18+ strips the types). */
+/* Run: node --test web/tests/membership.test.ts (Node 22.18+ strips the types).
+   Cases follow the acceptance criteria in the membership spec (Jett, 2026-12-06). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { statusAt, price, progressLine, levelForSpend, type Level } from '../src/lib/membership-rules.ts';
+import {
+  effectiveTier, memberDiscount, priceOrder, creditBalance, allocateSpend, refundRestore, membershipPlan, addMonths,
+  yearlyCost, memberPrice, type MembershipConfig, type Tier, type Account, type CreditRow,
+} from '../src/lib/membership-rules.ts';
 
-const L: Level[] = [
-  { name: 'Navy', min_usd: 0, discount_pct: 0, free_shipping: false },
-  { name: 'Graphite', min_usd: 500, discount_pct: 10, free_shipping: true },
-  { name: 'Black', min_usd: 1500, discount_pct: 15, free_shipping: true },
-];
-const at = (d: string) => new Date(d + 'T12:00:00Z');
-const o = (d: string, usd: number) => ({ at: d + 'T12:00:00Z', cents: usd * 100 });
+const base = { early_access: false, account_contact: false, bulk_pricing: false, batch_reservation: false, net30: false };
+const navy: Tier = { ...base, id: 'navy', name: 'Navy', tagline: '', fee_usd: 0, credit_usd: 0, discount_pct: 0, reorder_discount_pct: 10, free_shipping_over_usd: null };
+const graphite: Tier = { ...base, id: 'graphite', name: 'Graphite', tagline: '', fee_usd: 299, credit_usd: 225, discount_pct: 15, reorder_discount_pct: 0, free_shipping_over_usd: 100, early_access: true };
+const black: Tier = { ...base, id: 'black', name: 'Black', tagline: '', fee_usd: 799, credit_usd: 799, discount_pct: 25, reorder_discount_pct: 0, free_shipping_over_usd: 100, early_access: true, account_contact: true, bulk_pricing: true, batch_reservation: true, net30: true };
+const C: MembershipConfig = { max_total_discount_pct: 25, term_months: 12, tiers: [navy, graphite, black] };
 const ship = (net: number) => (net >= 15000 ? 0 : 2495);
+const now = new Date('2027-03-01T12:00:00Z');
+const member = (tier: Account['tier'], end = '2028-03-01T12:00:00.000Z'): Account => ({ tier, start: '2027-03-01T12:00:00.000Z', end, autoRenew: true, navyReorderUsed: false });
+const price = (tier: Tier, subtotal: number, extra: Partial<Parameters<typeof priceOrder>[1]> = {}) =>
+  priceOrder(C, { tier, subtotal, memberPct: memberDiscount(tier, 5, false).pct, storeShipping: ship, maxDiscountPct: 25, ...extra });
 
-test('thresholds', () => {
-  assert.equal(levelForSpend(L, 49999), 0);
-  assert.equal(levelForSpend(L, 50000), 1);
-  assert.equal(levelForSpend(L, 150000), 2);
+test('Navy: no discount on the first order, 10% on the second, none after', () => {
+  assert.equal(memberDiscount(navy, 0, false).pct, 0);
+  assert.deepEqual(memberDiscount(navy, 1, false), { pct: 10, kind: 'reorder' });
+  assert.equal(memberDiscount(navy, 2, false).pct, 0);
+  assert.equal(memberDiscount(navy, 1, true).pct, 0, 'flag set: never twice, even after a refund');
 });
 
-test('a new customer is Navy with the full gap to Graphite', () => {
-  const s = statusAt(L, [], at('2027-03-01'));
-  assert.deepEqual([s.name, s.spend12, s.holdsUntil, s.next], ['Navy', 0, null, { name: 'Graphite', toGo: 50000 }]);
+test('a paid tier prices orders only while its term runs', () => {
+  assert.equal(effectiveTier(C, null, now).id, 'navy');
+  assert.equal(effectiveTier(C, member('graphite'), now).id, 'graphite');
+  assert.equal(effectiveTier(C, member('graphite', '2027-03-01T12:00:00.000Z'), now).id, 'navy', 'drops to Navy at membership_end');
 });
 
-test('the order that crosses the line counts, and the level holds 12 months after it', () => {
-  const orders = [o('2027-01-10', 300), o('2027-03-15', 250)];
-  const s = statusAt(L, orders, at('2027-03-16'));
-  assert.equal(s.name, 'Graphite'); assert.equal(s.holdsUntil, '2028-03-14');
-  assert.equal(statusAt(L, orders, at('2028-03-01')).name, 'Graphite');      // spend has fallen below $500, still held
-  assert.equal(statusAt(L, orders, at('2028-03-20')).name, 'Navy');          // hold over, Graphite -> Navy is one level
+test('buying Graphite charges $299, grants $225 expiring at the term end', () => {
+  const p = membershipPlan(C, null, 'graphite', now);
+  assert.ok(p.ok);
+  assert.deepEqual([p.kind, p.chargeCents, p.creditCents, p.end], ['join', 29900, 22500, '2028-03-01T12:00:00.000Z']);
 });
 
-test('Black drops one level at a time, never straight to Navy', () => {
-  const orders = [o('2027-02-01', 1600)];
-  assert.equal(statusAt(L, orders, at('2027-12-01')).name, 'Black');
-  const y2 = statusAt(L, orders, at('2028-02-10'));
-  assert.equal(y2.name, 'Graphite'); assert.equal(y2.holdsUntil, '2029-01-31');
-  assert.equal(statusAt(L, orders, at('2029-02-10')).name, 'Navy');
+test('buying Black charges $799 and grants $799', () => {
+  const p = membershipPlan(C, null, 'black', now);
+  assert.ok(p.ok && p.chargeCents === 79900 && p.creditCents === 79900);
 });
 
-test('refunds are excluded by the caller; only paid totals count', () => {
-  assert.equal(statusAt(L, [o('2027-05-01', 499)], at('2027-05-02')).name, 'Navy');
+test('Graphite → Black mid-term charges $500, adds $574 and keeps the end date', () => {
+  const acct = member('graphite');
+  const p = membershipPlan(C, acct, 'black', new Date('2027-07-01T00:00:00Z'));
+  assert.ok(p.ok);
+  assert.deepEqual([p.kind, p.chargeCents, p.creditCents, p.end], ['upgrade', 50000, 57400, acct.end]);
 });
 
-test('member pricing: discount on products, free shipping for members', () => {
-  assert.deepEqual(price(L, 0, 10000, ship), { discount: 0, net: 10000, shipping: 2495, total: 12495 });
-  assert.deepEqual(price(L, 1, 10000, ship), { discount: 1000, net: 9000, shipping: 0, total: 9000 });
-  assert.deepEqual(price(L, 2, 19900, ship), { discount: 2985, net: 16915, shipping: 0, total: 16915 });
+test('no same-tier rebuy and no mid-term downgrade', () => {
+  assert.equal(membershipPlan(C, member('graphite'), 'graphite', now).ok, false);
+  assert.equal(membershipPlan(C, member('black'), 'graphite', now).ok, false);
+  assert.equal(membershipPlan(C, null, 'navy', now).ok, false);
 });
 
-test('progress line wording', () => {
-  const far = statusAt(L, [o('2027-04-01', 180)], at('2027-04-02'));
-  assert.equal(progressLine(L, far, 5900), "Graphite status at $500 in 12 months. You're at $180.");
-  const near = statusAt(L, [o('2027-04-01', 436)], at('2027-04-02'));
-  assert.equal(progressLine(L, near, 0), '$64 from Graphite: 10% off and free shipping on every order.');
-  assert.equal(progressLine(L, near, 6400), 'This order takes you to Graphite.');
-  const mid = statusAt(L, [o('2027-03-10', 570)], at('2027-04-02'));
-  assert.equal(progressLine(L, mid, 0), "Graphite status through March 2028. Black status at $1,500 in 12 months. You're at $570.");
-  const top = statusAt(L, [o('2027-03-10', 1500)], at('2027-04-02'));
-  assert.equal(progressLine(L, top, 0), 'Black status through March 2028.');
+test('Graphite $200 subtotal: $30 off, credit pays toward $170 plus shipping', () => {
+  const r = price(graphite, 20000, { credit: 22500 });
+  assert.deepEqual([r.discount, r.net, r.shipping, r.total, r.creditApplied, r.card], [3000, 17000, 0, 17000, 17000, 0]);
+  const small = price(graphite, 10000, { credit: 5000 });   // $85 after discount: under $100, store shipping applies
+  assert.deepEqual([small.net, small.shipping, small.creditApplied, small.card], [8500, 2495, 5000, 5995]);
+});
+
+test('Black $200 subtotal: $50 off and a promo cannot lower it further', () => {
+  assert.equal(price(black, 20000).discount, 5000);
+  assert.equal(price(black, 20000, { promoPct: 40 }).discount, 5000);
+});
+
+test('no order is discounted more than 25%, and promo and tier do not stack', () => {
+  const navyPromo = priceOrder(C, { tier: navy, subtotal: 20000, memberPct: 10, promoPct: 30, storeShipping: ship, maxDiscountPct: 25 });
+  assert.deepEqual([navyPromo.discountPct, navyPromo.discountSource], [25, 'promo']);
+  const g = price(graphite, 20000, { promoPct: 10 });
+  assert.deepEqual([g.discountPct, g.discountSource], [15, 'member'], 'the better of the two, not the sum');
+});
+
+test('credit balance, soonest-expiring spend first, and expired credit drops out', () => {
+  const end1 = '2027-06-01T00:00:00.000Z', end2 = '2028-03-01T00:00:00.000Z';
+  const rows: CreditRow[] = [{ amount: 10000, expiresAt: end1 }, { amount: 20000, expiresAt: end2 }];
+  assert.deepEqual(creditBalance(rows, now), { cents: 30000, expiresAt: end1 });
+  assert.deepEqual(allocateSpend(rows, 15000, now), [{ expiresAt: end1, cents: -10000 }, { expiresAt: end2, cents: -5000 }]);
+  assert.deepEqual(creditBalance(rows, new Date('2027-07-01T00:00:00Z')), { cents: 20000, expiresAt: end2 });
+  assert.throws(() => allocateSpend(rows, 40000, now));
+});
+
+test('a refund restores credit with its original expiry, unless that date has passed', () => {
+  const spends: CreditRow[] = [{ amount: -10000, expiresAt: '2027-06-01T00:00:00.000Z' }, { amount: -5000, expiresAt: '2028-03-01T00:00:00.000Z' }];
+  assert.deepEqual(refundRestore(spends, now), [{ expiresAt: '2027-06-01T00:00:00.000Z', cents: 10000 }, { expiresAt: '2028-03-01T00:00:00.000Z', cents: 5000 }]);
+  assert.deepEqual(refundRestore(spends, new Date('2027-07-01T00:00:00Z')), [{ expiresAt: '2028-03-01T00:00:00.000Z', cents: 5000 }]);
+});
+
+test('term arithmetic keeps month ends sane', () => {
+  assert.equal(addMonths(new Date('2028-02-29T10:00:00Z'), 12).toISOString(), '2029-02-28T10:00:00.000Z');
+});
+
+test('calculator: fee plus the discounted spend the credit does not cover', () => {
+  assert.equal(memberPrice(20000, black, C), 15000);
+  assert.equal(yearlyCost(C, navy, 20000, 12), 240000);
+  assert.equal(yearlyCost(C, graphite, 20000, 12), 29900 + 204000 - 22500);
+  assert.equal(yearlyCost(C, black, 20000, 12), 79900 + 180000 - 79900);
+  assert.equal(yearlyCost(C, black, 10000, 2), 79900, 'unused credit is not money back');
 });

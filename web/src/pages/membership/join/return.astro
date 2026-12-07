@@ -1,0 +1,26 @@
+---
+/* 3-D Secure return for a membership fee: poll until the payment settles, then go to the account (or back to the cart). */
+import Base from '../../../layouts/Base.astro';
+---
+<Base title="Confirming payment" description="Confirming your membership payment.">
+  <section class="section container narrow stack">
+    <p class="eyebrow">Membership</p>
+    <h1 class="t-section" data-title>Confirming your payment…</h1>
+    <p class="dim" data-msg>This usually takes a few seconds.</p>
+  </section>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const id = params.get('p') ?? '';
+    const next = params.get('next') ?? '';
+    const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/account/?welcome=1';
+    const title = document.querySelector('[data-title]')!, msg = document.querySelector('[data-msg]')!;
+    async function poll(n = 0) {
+      const r = await fetch(`/api/member/join-status?p=${encodeURIComponent(id)}`).then((x) => x.json()).catch(() => ({ status: 'error' }));
+      if (r.status === 'paid') { location.href = safeNext; return; }
+      if (r.status === 'failed' || r.status === 'error') { title.textContent = 'The payment was not completed.'; msg.innerHTML = 'No charge was made. <a href="/membership/join/">Try again</a>.'; return; }
+      if (n < 30) setTimeout(() => poll(n + 1), 2000); else { title.textContent = 'Still confirming.'; msg.textContent = 'Your credit will appear in your account as soon as the payment is confirmed.'; }
+    }
+    poll();
+  </script>
+</Base>
+<style>.narrow { max-width: 44rem; }</style>

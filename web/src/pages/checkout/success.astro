@@ -7,12 +7,21 @@ import { site } from '../../lib/catalog';
     <p class="eyebrow">Order received</p>
     <h1 class="t-section">Thank you.</h1>
     <p class="t-lede">Your order <strong class="value" data-order></strong> has been received. A confirmation is on its way to your email, followed by a shipping notice.</p>
+    <div class="member-note" data-note hidden><p class="t-sub" data-note-title></p><p class="dim" data-note-body></p><a class="text-link" data-note-link></a></div>
     <p class="compliance">{site.compliance_line}</p>
     <p><a class="btn btn-secondary" href="/products/">Back to the catalog</a></p>
   </section>
   <script>
     const id = new URLSearchParams(location.search).get('order');
     const el = document.querySelector('[data-order]'); if (el) el.textContent = id ?? '';
+    fetch(`/api/member/after-order?order=${encodeURIComponent(id ?? '')}`).then((r) => r.json()).then(({ note }) => {
+      if (!note) return;
+      const box = document.querySelector<HTMLElement>('[data-note]')!;
+      box.querySelector('[data-note-title]')!.textContent = note.title;
+      box.querySelector('[data-note-body]')!.textContent = note.body;
+      const a = box.querySelector<HTMLAnchorElement>('[data-note-link]')!; a.href = note.href; a.textContent = `${note.cta} →`;
+      box.hidden = false;
+    }).catch(() => {});
   </script>
 </Base>
-<style>.narrow { max-width: 44rem; gap: var(--s5); }</style>
+<style>.narrow { max-width: 44rem; gap: var(--s5); } .member-note { display: grid; gap: 8px; padding: 24px; border: var(--hairline); border-radius: var(--radius); } .member-note .text-link { color: var(--gold-ink); font-size: 14px; }</style>

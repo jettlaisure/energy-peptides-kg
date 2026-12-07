@@ -42,12 +42,21 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
 
     <section class="membership-wrap theme-dark" id="membership" aria-labelledby="membership-title">
       <div class="container section membership-section">
-        <div class="section-head">
-          <div class="stack"><p class="eyebrow">Energy Peptides membership</p><h2 class="t-section" id="membership-title">Membership pricing</h2><p>Membership is based on your orders over 12 months. There is no sign-up or annual fee.</p></div>
-          <a class="text-link" href="/membership/">How membership works <span aria-hidden="true">→</span></a>
-        </div>
+        <header class="membership-head">
+          <p class="eyebrow">Membership</p>
+          <h2 class="t-section" id="membership-title">Membership that <span>pays you back.</span></h2>
+          <p class="membership-lede">Join Graphite or Black and your membership fee comes back as store credit, ready to spend today. Then your member discount comes off every order for the year.</p>
+        </header>
         <MembershipTiers />
-        <div class="membership-foot"><p>Your label reflects your status. The compound, lot and documentation stay the same at every level.</p><a class="text-link" href="/products/">Browse products <span aria-hidden="true">→</span></a></div>
+        <ol class="membership-steps" aria-label="How membership works">
+          <li><span>01</span><p><strong>Choose your tier.</strong> Pay the annual fee once.</p></li>
+          <li><span>02</span><p><strong>Your credit lands instantly.</strong> Spend it on any order, shipping included.</p></li>
+          <li><span>03</span><p><strong>Save on every order for 12 months.</strong> Your discount applies automatically.</p></li>
+        </ol>
+        <div class="membership-foot">
+          <p>The same compounds, lots and documentation at every level. <span class="compliance">{site.compliance_line}</span></p>
+          <a class="text-link" href="/membership/">Compare tiers and work out your savings <span aria-hidden="true">→</span></a>
+        </div>
       </div>
     </section>
 
@@ -219,10 +228,6 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
   .landing .t-section { font-weight: 800; letter-spacing: -.05em; }
   .membership-wrap { background: var(--void); }
   .membership-section .eyebrow { color: var(--gold); }
-  .membership-section .section-head { margin-bottom: 32px; }
-  .membership-foot { display: flex; align-items: center; justify-content: space-between; gap: 40px; padding-top: 24px; }
-  .membership-foot p { color: var(--text-dim); max-width: 62ch; font-size: 14px; }
-  .membership-foot a { flex-shrink: 0; }
   @media (max-width: 1000px) { .trust-strip > div { flex-direction: column; align-items: start; gap: 8px; } }
   @media (max-width: 767px) {
     .hero { min-height: min(760px, calc(100svh - 72px)); padding-block: 40px 28px; }
@@ -232,7 +237,9 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
     .hero-product { width: min(400px, 88vw); margin-block: 32px 18px; }
     .trust-strip > div { flex-direction: row; align-items: center; gap: 16px; }
     .trust-strip strong { width: 100px; }
-    .membership-section .section-head, .membership-foot { align-items: start; flex-direction: column; gap: 20px; }
+    .membership-foot { align-items: start; flex-direction: column; gap: 20px; }
+    .membership-steps { grid-template-columns: 1fr; gap: 20px; margin-top: 40px; }
+    .membership-head { margin-bottom: 40px; }
   }
 </style>
 
@@ -245,12 +252,20 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
   .text-link > span { color: inherit; font-size: 15px; }
   .text-link:hover { text-decoration: none; }
 
+  /* Membership band (2026-12-06): paid tiers whose fee comes back as credit. Centred head, the cards, three quiet steps. */
   .membership-wrap { background: var(--void); border-block: 1px solid #0b0f1d; }
-  .membership-section { padding-block: 112px; }
-  .membership-section .section-head { margin-bottom: 40px; align-items: end; }
-  .membership-section .section-head p { color: var(--text-dim); font-size: 15px; max-width: 46ch; }
-  .membership-foot { border-top: 1px solid rgba(255, 255, 255, .12); margin-top: 32px; padding-top: 24px; }
-  .membership-foot p { font-size: 14px; }
+  .membership-section { padding-block: 120px 96px; }
+  .membership-head { display: grid; justify-items: center; text-align: center; gap: 20px; margin: 0 auto 56px; max-width: 760px; }
+  .membership-head .t-section { font-size: clamp(36px, 4.4vw, 60px); line-height: 1.04; }
+  .membership-head .t-section span { color: var(--seedpearl); }
+  .membership-lede { color: var(--text-dim); font-size: 17px; line-height: 1.7; max-width: 54ch; text-wrap: pretty; }
+  .membership-steps { list-style: none; margin: 56px 0 0; padding: 32px 0 0; border-top: 1px solid rgba(255, 255, 255, .12); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .membership-steps li { display: flex; gap: 16px; align-items: baseline; }
+  .membership-steps span { font-size: 12px; font-weight: 600; letter-spacing: .14em; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+  .membership-steps p { font-size: 14px; line-height: 1.6; color: var(--text-dim); }
+  .membership-steps strong { display: block; color: var(--text); font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+  .membership-foot { display: flex; align-items: center; justify-content: space-between; gap: 40px; border-top: 1px solid rgba(255, 255, 255, .12); margin-top: 40px; padding-top: 24px; }
+  .membership-foot p { font-size: 13px; color: var(--text-dim); max-width: 64ch; display: grid; gap: 8px; }
 
   .light-surface:has(.composition) { background: var(--paper); }
   .landing .composition { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: end; padding-block: 72px; }
@@ -278,6 +293,7 @@ const faqPreview = catalog.faq.filter((f) => ['FAQ-3', 'FAQ-2', 'FAQ-6'].include
   @media (max-width: 900px) { .quality-points { grid-template-columns: 1fr; gap: 32px; } }
   @media (max-width: 767px) {
     .membership-section, .quality, .questions { padding-block: 72px; }
+    .membership-lede { font-size: 15px; }
     .landing .composition { grid-template-columns: 1fr; gap: 24px; padding-block: 56px; }
     .quality-intro { flex-direction: column; align-items: start; gap: 20px; margin-bottom: 32px; }
   }

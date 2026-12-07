@@ -4,6 +4,7 @@ export interface NewOrder {
   items: { sku: string; name: string; quantity: number; unitCents: number }[];
   subtotalCents: number; shippingCents: number; totalCents: number; paymentMode: string;
   discountCents?: number; memberLevel?: string;   // membership pricing (subtotal is before the discount)
+  creditCents?: number; discountKind?: string | null;   // store credit applied; tier | reorder | promo
 }
 export function newOrderId(): string {
   const t = Date.now().toString(36).toUpperCase();
@@ -13,9 +14,9 @@ export function newOrderId(): string {
 export async function createOrder(db: D1Database, o: NewOrder): Promise<void> {
   const now = new Date().toISOString();
   const stmts = [
-    db.prepare(`INSERT INTO orders (id, created_at, status, email, first_name, last_name, shipping_json, subtotal_cents, shipping_cents, total_cents, currency, attestation_at, payment_mode, discount_cents, member_level)
-                VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, ?)`)
-      .bind(o.id, now, o.email, o.firstName, o.lastName, JSON.stringify(o.shipping), o.subtotalCents, o.shippingCents, o.totalCents, now, o.paymentMode, o.discountCents ?? 0, o.memberLevel ?? null),
+    db.prepare(`INSERT INTO orders (id, created_at, status, email, first_name, last_name, shipping_json, subtotal_cents, shipping_cents, total_cents, currency, attestation_at, payment_mode, discount_cents, member_level, credit_cents, discount_kind)
+                VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, ?, ?, ?)`)
+      .bind(o.id, now, o.email, o.firstName, o.lastName, JSON.stringify(o.shipping), o.subtotalCents, o.shippingCents, o.totalCents, now, o.paymentMode, o.discountCents ?? 0, o.memberLevel ?? null, o.creditCents ?? 0, o.discountKind ?? null),
     ...o.items.map((it) => db.prepare(`INSERT INTO order_items (order_id, sku, name, quantity, unit_cents) VALUES (?, ?, ?, ?, ?)`).bind(o.id, it.sku, it.name, it.quantity, it.unitCents)),
   ];
   await db.batch(stmts);

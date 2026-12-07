@@ -2,10 +2,10 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { getEnv } from '../../../server/env';
 import { verifySignature, normalizeEvent } from '../../../server/webhook';
-import { recordWebhookEvent, setStatusByPayment, setOrderPayment, orderIdByPayment } from '../../../server/orders';
-import { alertOrderPaid } from '../../../server/alerts';
+import { recordWebhookEvent } from '../../../server/orders';
+import { settleByPayment } from '../../../server/settle';
 
-/* Kashu / Tagada events. Verify, dedupe, ack fast. Refunds and disputes are reconciled here;
+/* Kashu / Tagada events. Verify, dedupe, ack fast. Refunds and disputes are reconciled here (orders and membership fees);
    successful payments are usually already recorded synchronously by /api/checkout. */
 export const POST: APIRoute = async ({ request }) => {
   const env = getEnv();
@@ -25,11 +25,7 @@ export const POST: APIRoute = async ({ request }) => {
     'payment.refunded': 'refunded', 'order.refunded': 'refunded',
   };
   const next = statusFor[ev.type];
-  if (next) {
-    let orderId = ev.orderId;
-    if (orderId) await setOrderPayment(env.DB, orderId, next, ev.paymentId);
-    else if (ev.paymentId) { await setStatusByPayment(env.DB, ev.paymentId, next); orderId = await orderIdByPayment(env.DB, ev.paymentId); }
-    if (next === 'paid' && orderId) await alertOrderPaid(env, orderId);   // owner alert: ship, or just-in-time pickup
-  }
+  // Orders and membership fees: paid → alert / grant tier and credit; failed → release credit; refunded → restore credit.
+  if (next) await settleByPayment(env, ev.paymentId, next, ev.orderId);
   return new Response('ok', { status: 200 });
 };

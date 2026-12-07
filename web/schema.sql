@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS orders (
   last_error TEXT,
   ledger_synced_at TEXT,              -- set once `kg orders pull` has written the sold events
   discount_cents INTEGER NOT NULL DEFAULT 0,   -- member discount on products (subtotal is before it)
-  member_level TEXT                   -- level priced at: Navy | Graphite | Black
+  member_level TEXT,                  -- tier priced at: Navy | Graphite | Black
+  credit_cents INTEGER NOT NULL DEFAULT 0,     -- part of total_cents paid from store credit (the card paid the rest)
+  discount_kind TEXT                  -- tier | reorder (Navy's one-time 10%) | promo; null = no discount
 );
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_payment ON orders(payment_id);
@@ -57,3 +59,51 @@ CREATE TABLE IF NOT EXISTS member_devices (  -- remembered devices; the cookie h
   created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL
 );
+
+-- Paid membership (spec 2026-12-06). One row per account email; no row = Navy, nothing used.
+CREATE TABLE IF NOT EXISTS memberships (
+  email TEXT PRIMARY KEY,
+  tier TEXT NOT NULL DEFAULT 'navy',            -- navy | graphite | black (paid tiers count only until membership_end)
+  membership_start TEXT,
+  membership_end TEXT,
+  auto_renew INTEGER NOT NULL DEFAULT 1,
+  navy_reorder_discount_used INTEGER NOT NULL DEFAULT 0,   -- set when the discounted second order is paid; never cleared
+  account_contact TEXT,                         -- Black: named contact, set by the owner
+  net30_approved INTEGER NOT NULL DEFAULT 0,    -- Black: verified institutions only, set by the owner
+  updated_at TEXT NOT NULL
+);
+-- Store credit: one row per change; balance = sum of rows whose expires_at is still ahead. A spend or a refund
+-- restore carries the expiry of the grant it came from.
+CREATE TABLE IF NOT EXISTS credit_ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,                -- + grant / − spend / + refund / − expiry
+  reason TEXT NOT NULL,                         -- membership_grant | order_payment | order_refund | expiry | admin_adjustment
+  order_id TEXT,                                -- orders.id or membership_payments.id
+  note TEXT,                                    -- required for admin_adjustment
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_credit_email ON credit_ledger(email);
+CREATE INDEX IF NOT EXISTS idx_credit_order ON credit_ledger(order_id);
+-- Membership fees: joins and upgrades (renewals in phase 2). Paid by card only, never by store credit.
+CREATE TABLE IF NOT EXISTS membership_payments (
+  id TEXT PRIMARY KEY,                          -- EM-<time>-<rand>
+  created_at TEXT NOT NULL,
+  email TEXT NOT NULL,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  tier TEXT NOT NULL,
+  kind TEXT NOT NULL,                           -- join | upgrade | renew
+  amount_cents INTEGER NOT NULL,
+  credit_cents INTEGER NOT NULL,
+  term_start TEXT NOT NULL,
+  term_end TEXT NOT NULL,
+  status TEXT NOT NULL,                         -- pending | requires_action | paid | failed | refunded
+  payment_mode TEXT NOT NULL,
+  payment_id TEXT,
+  customer_id TEXT,
+  last_error TEXT,
+  applied_at TEXT                               -- when the tier and credit were granted (idempotency)
+);
+CREATE INDEX IF NOT EXISTS idx_mpay_payment ON membership_payments(payment_id);

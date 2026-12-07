@@ -80,19 +80,29 @@ npx wrangler secret put ALERT_EMAIL_TO       # … to this address (ALERT_EMAIL_
 With neither set, alerts only appear in the worker log (`npx wrangler tail`). The message never carries the customer's
 name or email, only order id, lines, total and city/state/zip.
 
-## Membership status (Navy, Graphite, Black)
-Levels, thresholds and discounts live in `../site.yaml` (`membership`); rules in `src/lib/membership-rules.ts`
-(tests: `node --test tests/membership.test.ts`), server side in `src/server/membership.ts`. Status is calculated from paid
-orders in D1. Member pricing applies only after the buyer confirms an emailed 6-digit code on that device (remembered 90
-days), and the checkout API re-checks it, so the browser can never set its own price. Every Slack order alert shows the
-level and label colour, and a tier-up order says to add the card. Codes need Resend:
+## Membership (Navy, Graphite, Black)
+Since 2026-12-06 (spec: "Membership Tiers Spec"): Navy is free; Graphite ($299) and Black ($799) are bought for a year
+and the fee comes back at once as store credit ($225 / $799) that expires at the end of the membership year. Tier
+settings (fee, credit, discount, shipping threshold, perks) and the 25% discount cap live in `../site.yaml`
+(`membership`); rules in `src/lib/membership-rules.ts` (tests: `node --test tests/membership.test.ts`); server side in
+`src/server/membership.ts` and `src/server/settle.ts`. Every earlier earned-by-spend member moved to Navy.
+
+- **Accounts** are emails, confirmed with a 6-digit code (remembered 90 days per device). `/account/` shows credit,
+  expiry, savings this year, renewal and auto-renew; `/membership/join/` buys or upgrades (card only, never credit).
+- **Checkout**: discount first (tier, or Navy's one-time 10% on the second order; never stacked with a promo, never
+  above 25%), then shipping, then credit pays toward the total; the card pays the rest (nothing if credit covers it).
+  Credit is reserved when the order is created, released if payment fails, restored with its original expiry on refund.
+- **D1 tables**: `memberships`, `credit_ledger` (balance = rows whose expiry is ahead), `membership_payments`.
+  Databases created before 2026-12-06 need `migrations/2026-12-06-paid-membership.sql` once.
+- **Emails** (Resend): welcome email on joining/upgrading (`MEMBER_EMAIL_FROM`, default members@energypeptides.us);
+  owner alert for each new member. Codes need Resend as before; until it is set checkout hides the code step.
+- **Not built yet (phase 2)**: auto-renew charging (needs Kashu saved-card / merchant-initiated charges confirmed),
+  30/7-day renewal and 60-day expiry emails, a scheduled expiry sweep (expiry rows are written lazily when an account is
+  read), the Graphite "Black would have saved you" cart line, and an admin screen. Until then, admin is SQL:
 ```bash
-npx wrangler secret put RESEND_API_KEY        # Resend account, with energypeptides.us verified as a sending domain
-npx wrangler secret put MEMBER_EMAIL_FROM     # optional; default 'Energy Peptides <codes@energypeptides.us>'
+npx wrangler d1 execute energy-peptides-orders --remote --command "UPDATE memberships SET account_contact='Jett', updated_at=datetime('now') WHERE email='…'"
+npx wrangler d1 execute energy-peptides-orders --remote --command "INSERT INTO credit_ledger (email, amount_cents, reason, note, expires_at, created_at) VALUES ('…', 5000, 'admin_adjustment', 'why', '2027-12-06T00:00:00Z', datetime('now'))"
 ```
-Until it is set, checkout hides the code step and everyone pays Navy prices; status and tier-up alerts still work.
-Local test mode (`web-stub` in `.claude/launch.json`, built with `PUBLIC_PAYMENT_MODE=stub`) shows the code on screen.
-Databases created before 2026-10-13 need `migrations/2026-10-13-membership.sql` once (applied to production 2026-10-13).
 
 ## Payment paths
 `src/server/payments/stub.ts` (test) and `src/server/payments/tagada.ts` (Kashu / TagadaPay direct S2S:
