@@ -10,3 +10,5 @@ TAGADA_PAYMENT_FLOW_ID=
 # Set both to walk the full cart -> checkout flow locally or on preview.
 ORDERING=open
 PUBLIC_ORDERING=open
+# Pre-launch lock: typed into the lock page email field to get past it (src/worker.ts)
+LOCK_PASSWORD=

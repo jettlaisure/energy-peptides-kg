@@ -11,6 +11,7 @@ export interface Env {
   TAGADA_ENV?: string;            // test | live
   TAGADA_PAYMENT_FLOW_ID?: string; // optional explicit flow (needed if the store has none attached)
   ORDERING?: string;              // 'open' forces ordering on while the processor is still in test mode
+  LOCK_PASSWORD?: string;          // pre-launch lock password (src/worker.ts)
   ALERT_SLACK_WEBHOOK_URL?: string; // owner alerts (src/server/alerts.ts): Slack incoming webhook
   ALERT_NTFY_TOPIC?: string;      // … or ntfy.sh topic for phone push
   RESEND_API_KEY?: string;        // owner alerts by email via Resend …

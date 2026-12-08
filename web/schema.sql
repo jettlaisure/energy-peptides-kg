@@ -107,3 +107,8 @@ CREATE TABLE IF NOT EXISTS membership_payments (
   applied_at TEXT                               -- when the tier and credit were granted (idempotency)
 );
 CREATE INDEX IF NOT EXISTS idx_mpay_payment ON membership_payments(payment_id);
+CREATE TABLE IF NOT EXISTS launch_signups (  -- pre-launch lock page: emails to tell once when ordering opens
+  email TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  source TEXT
+);

@@ -23,6 +23,6 @@ export default defineConfig({
   integrations: [
     // Cart and checkout are transactional, not content: /checkout/ is a noindex redirect while
     // ordering is closed, and neither belongs in search results once it reopens.
-    sitemap({ filter: (page) => !page.includes('/cart') && !page.includes('/checkout') }),
+    sitemap({ filter: (page) => !page.includes('/cart') && !page.includes('/checkout') && !page.includes('/coming-soon') }),
   ],
 });
