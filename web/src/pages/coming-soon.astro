@@ -7,7 +7,8 @@ import { site } from '../lib/catalog';
 import { LAUNCH_AT, LAUNCH_LABEL } from '../lib/launch';
 const title = `Opening ${LAUNCH_LABEL.replace(/^\w+ /, '')} | ${site.brand}`;
 const description = `${site.brand} opens its research catalog on ${LAUNCH_LABEL}. Leave your email to be told when ordering opens. ${site.compliance_line}.`;
-const ogUrl = new URL('/og/default.jpg', Astro.site).toString();
+const ogUrl = new URL('/og/launch.jpg', Astro.site).toString();   // tools/og-launch.mjs
+const shareTitle = `${site.brand}: opening 20 December`;
 ---
 <!doctype html>
 <html lang="en">
@@ -18,14 +19,23 @@ const ogUrl = new URL('/og/default.jpg', Astro.site).toString();
     <meta name="description" content={description} />
     <meta name="theme-color" content="#F4F0E7" />
     <link rel="canonical" href={new URL('/', Astro.site).toString()} />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={shareTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={new URL('/', Astro.site).toString()} />
     <meta property="og:site_name" content={site.brand} />
     <meta property="og:image" content={ogUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Energy Peptides, opening 20 December: three research vials" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={shareTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogUrl} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="/fonts/playfair-display-900.woff2" as="font" type="font/woff2" crossorigin />
   </head>

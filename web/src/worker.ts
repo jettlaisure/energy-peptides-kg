@@ -13,7 +13,7 @@ import { LAUNCH_AT } from './lib/launch';
 
 interface GateEnv { ASSETS: Fetcher; SITE_LOCK?: string; LAUNCH_AT?: string; LOCK_PASSWORD?: string }
 
-const PASS = [/^\/_astro\//, /^\/fonts\//, /^\/img\//, /^\/og\//, /^\/favicon\.svg$/, /^\/robots\.txt$/,
+const PASS = [/^\/_astro\//, /^\/fonts\//, /^\/img\//, /^\/og\//, /^\/favicon\.(svg|ico)$/, /^\/apple-touch-icon\.png$/, /^\/icon-[\w-]+\.png$/, /^\/site\.webmanifest$/, /^\/robots\.txt$/,
   /^\/api\/launch-signup\/?$/, /^\/api\/webhooks\//, /^\/api\/health\/?$/, /^\/legal\//];
 const COOKIE = 'ep_preview';
 const MAX_AGE = 60 * 60 * 24 * 30;
