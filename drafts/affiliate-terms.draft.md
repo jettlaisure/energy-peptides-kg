@@ -5,8 +5,8 @@ topic: Affiliate Program Terms (codes and links), matching the program as built 
 sources: seeds/08_compliance.yaml (CR-*), seeds/09_brand.yaml (BR-VOCAB, BR-MARKETING, BR-TONE, BR-COA-STATEMENT), site.yaml `affiliates`
 confidence: medium (model-drafted; not legal advice)
 open_decisions:
-  - Payout schedule and minimum (section 5): proposed monthly, $25 minimum
-  - Governing law and venue (section 15): which state
+  - Governing law and venue (section 16.1): which state
+decided: payouts monthly, $25 minimum, any balance paid at least once a year; codes with no sales for 6 months may be retired (Jett, 2026-12-13)
   - Whether to publish these on the site (e.g. /legal/affiliates) or send them as a signed PDF
 ---
 
@@ -99,11 +99,12 @@ Form W-9 (US) or the equivalent form for your country. Where the law requires it
 
 ## 5. Payouts
 
-5.1 [DECIDE] We pay **monthly**, by the 15th, all commission that became payable by the end of the
+5.1 We pay **monthly**, by the 15th, all commission that became payable by the end of the
 previous month, by PayPal, bank transfer or another method we agree with you.
 
-5.2 [DECIDE] If what we owe you is under **$25**, it rolls over to the next month. When the program or your
-participation ends, we pay any balance owed regardless of amount.
+5.2 If what we owe you is under **$25**, it rolls over to the next month. Even so, we pay any balance owed at
+least **once a year**, in our January payout, whatever the amount. When the program or your participation ends,
+we pay any balance owed regardless of amount.
 
 5.3 You can ask us at any time for a statement of your orders, commission earned, commission held and
 payouts. We show orders by order number, date and amount only, never customer names or contact details.
@@ -234,11 +235,15 @@ processor's rules may take effect sooner.
 
 14.1 Either of us may end your participation at any time by email.
 
-14.2 When it ends, your code and link stop working. Stop using them and our name and materials, and take down
+14.2 **Inactive codes.** If your code has no paid orders for **6 months** in a row, we may retire it and end your
+participation by emailing you. We pay any balance owed with the next monthly payout, whatever the amount. You
+are welcome to ask to rejoin.
+
+14.3 When it ends, your code and link stop working. Stop using them and our name and materials, and take down
 posts that include your code or link within 7 days. We pay commission earned on orders placed before the end
 date once it clears the hold, unless section 10.3 applies.
 
-14.3 Sections 2.3, 3.4, 4, 5.4, 10.3, 12, 15 and 16 continue after the end.
+14.4 Sections 2.3, 3.4, 4, 5.4, 10.3, 12, 15 and 16 continue after the end.
 
 ## 15. Liability
 
