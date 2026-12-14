@@ -82,7 +82,7 @@ def listing(remote: bool) -> list[dict]:
 
 def report(remote: bool, now: str | None = None) -> list[dict]:
     """Per affiliate: owed now (earned, past the hold), held (earned, still in the hold), refunds to take back
-    (reversed after it was paid out), the total paid so far, and orders and sales by how the code arrived
+    (reversed after it was paid out), net paid so far (refunded commission not counted), and orders and sales by how the code arrived
     (link in an email, or typed from social). Cents."""
     now = now or dt.datetime.now(dt.timezone.utc).isoformat()
     return _d1(
@@ -90,7 +90,7 @@ def report(remote: bool, now: str | None = None) -> list[dict]:
         f"COALESCE(SUM(CASE WHEN m.status = 'earned' AND m.payable_at <= {_q(now)} THEN m.amount_cents END), 0) AS payable_cents, "
         f"COALESCE(SUM(CASE WHEN m.status = 'earned' AND m.payable_at > {_q(now)} THEN m.amount_cents END), 0) AS held_cents, "
         "COALESCE(SUM(CASE WHEN m.status = 'reversed' AND m.paid_at IS NOT NULL THEN m.amount_cents END), 0) AS clawback_cents, "
-        "COALESCE(SUM(CASE WHEN m.status IN ('paid', 'clawed_back') THEN m.amount_cents END), 0) AS paid_cents, "
+        "COALESCE(SUM(CASE WHEN m.status = 'paid' THEN m.amount_cents END), 0) AS paid_cents, "
         "COUNT(CASE WHEN m.status != 'reversed' THEN 1 END) AS orders, "
         "COUNT(CASE WHEN m.status != 'reversed' AND m.source = 'link' THEN 1 END) AS link_orders, "
         "COUNT(CASE WHEN m.status != 'reversed' AND m.source = 'code' THEN 1 END) AS code_orders, "

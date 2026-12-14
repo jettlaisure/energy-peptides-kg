@@ -1,5 +1,6 @@
 /* Affiliate admin: reads and writes in the orders database (D1). The same rules as `kg affiliates` (kg/affiliates.py):
-   owed now = earned commissions past the hold minus refunds already paid out; a payout marks those paid and settles
+   owed now = earned commissions past the hold minus refunds already paid out; paid to date
+   counts only commissions still standing (a refunded one, once taken back, nets out of what was paid); a payout marks those paid and settles
    the refunds. No customer names or emails are read here — orders appear by id, date and amount only. */
 
 export interface AffiliateRow {
@@ -22,7 +23,7 @@ const SUMMARY = `
     COALESCE(SUM(CASE WHEN m.status = 'earned' AND m.payable_at <= ?1 THEN m.amount_cents END), 0) AS payable_cents,
     COALESCE(SUM(CASE WHEN m.status = 'earned' AND m.payable_at > ?1 THEN m.amount_cents END), 0) AS held_cents,
     COALESCE(SUM(CASE WHEN m.status = 'reversed' AND m.paid_at IS NOT NULL THEN m.amount_cents END), 0) AS clawback_cents,
-    COALESCE(SUM(CASE WHEN m.status IN ('paid', 'clawed_back') THEN m.amount_cents END), 0) AS paid_cents
+    COALESCE(SUM(CASE WHEN m.status = 'paid' THEN m.amount_cents END), 0) AS paid_cents
   FROM affiliates a LEFT JOIN affiliate_commissions m ON m.code = a.code`;
 
 const since30 = (now: Date) => new Date(now.getTime() - 29 * 86400000).toISOString().slice(0, 10);

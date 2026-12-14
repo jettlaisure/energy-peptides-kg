@@ -60,6 +60,28 @@
         "admin:dev"
       ],
       "port": 8789
+    },
+    {
+      "name": "web-stub-webhooktest",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "serve",
+        "--",
+        "--var",
+        "PAYMENT_MODE:stub",
+        "--var",
+        "ORDERING:open",
+        "--var",
+        "TAGADA_ENV:test",
+        "--var",
+        "SITE_LOCK:off",
+        "--var",
+        "TAGADA_WEBHOOK_SECRET:local-test-secret"
+      ],
+      "port": 8788
     }
   ]
 }
