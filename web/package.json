@@ -16,7 +16,9 @@
     "db:migrate:local": "wrangler d1 execute energy-peptides-orders --local --file=./schema.sql",
     "db:migrate": "wrangler d1 execute energy-peptides-orders --remote --file=./schema.sql",
     "serve": "wrangler dev --port 8788",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "admin:dev": "npm run catalog && wrangler dev -c wrangler.admin.jsonc --port 8789 --var ADMIN_DEV:1",
+    "admin:deploy": "npm run catalog && wrangler deploy -c wrangler.admin.jsonc"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.3.1",

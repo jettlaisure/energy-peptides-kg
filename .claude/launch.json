@@ -49,6 +49,17 @@
         "SITE_LOCK:off"
       ],
       "port": 8788
+    },
+    {
+      "name": "admin",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "admin:dev"
+      ],
+      "port": 8789
     }
   ]
 }

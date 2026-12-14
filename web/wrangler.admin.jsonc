@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Affiliate admin: a separate worker from the public site (admin/worker.ts), on the same orders database.
+  // Every request must carry a Cloudflare Access login; with ACCESS_TEAM_DOMAIN / ACCESS_AUD unset it refuses all
+  // requests (admin/access.ts). Setup and deploy: README.md "Affiliate admin".
+  // No "routes" here, as in wrangler.jsonc: attach a custom domain (e.g. admin.energypeptides.us) in the dashboard.
+  "name": "energy-peptides-admin",
+  "main": "./admin/worker.ts",
+  "compatibility_date": "2026-09-08",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "",   // set after creating the Access application, e.g. "energypeptides.cloudflareaccess.com"
+    "ACCESS_AUD": ""            // the Access application's "Application Audience (AUD) Tag"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "energy-peptides-orders", "database_id": "65d0803d-9ddc-46ff-b137-f7bc3363f4e6" }
+  ]
+}

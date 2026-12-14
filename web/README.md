@@ -131,6 +131,25 @@ server side in `src/server/affiliates.ts`, `src/pages/api/referral.ts`, `src/pag
 - **Affiliate terms**: affiliates may describe products only as research compounds, with the compliance line, using
   approved Claims (`/marketing-copy`); no human-use, dosing or health claims; they must disclose they are paid.
 
+## Affiliate admin
+A small separate app for adding and tracking affiliates: list with owed / in hold / sales, add, edit, pause, share
+links, record payouts. Code in `admin/` (its own Worker, `wrangler.admin.jsonc`, not part of the public site), on
+the same orders database. It shows no customer names or emails: orders appear by id, date and amount.
+
+- **Local**: `npm run admin:dev`, then http://localhost:8789 (uses the same local database as `npm run serve`).
+- **Login**: Cloudflare Access. The app checks the Access login on every request and refuses everything while
+  `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` are empty, so it is safe to deploy before Access is set up.
+- **First deploy**:
+  1. `npm run admin:deploy` (creates the `energy-peptides-admin` Worker).
+  2. Cloudflare dashboard → Workers & Pages → energy-peptides-admin → Settings → Domains & Routes → add the custom
+     domain `admin.energypeptides.us`.
+  3. Zero Trust → Access → Applications → Add → Self-hosted: domain `admin.energypeptides.us`; policy Allow,
+     Include → Emails → the owner's email; login method One-time PIN. Copy the Application Audience (AUD) tag; the
+     team domain is under Zero Trust → Settings (`<team>.cloudflareaccess.com`).
+  4. Put both in `wrangler.admin.jsonc` `vars` (they are not secrets), commit, `npm run admin:deploy` again.
+     Optional: `ADMIN_EMAILS` (comma-separated) as a second allow-list.
+- **Rules**: the same as `kg affiliates` (`kg/affiliates.py`); both work, use either.
+
 ## Payment paths
 `src/server/payments/stub.ts` (test) and `src/server/payments/tagada.ts` (Kashu / TagadaPay direct S2S:
 create-from-token → optional 3DS → process). Selection is by `PAYMENT_MODE`. Webhook verification accepts both
