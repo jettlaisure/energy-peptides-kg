@@ -81,7 +81,28 @@ async function gate(request: Request, env: GateEnv): Promise<Response | null> {
   const headers = new Headers(page.headers);
   headers.set('cache-control', 'no-store');
   headers.set('content-type', 'text/html; charset=utf-8');
-  return new Response(request.method === 'HEAD' ? null : page.body, { status: 200, headers });
+  const res = new Response(request.method === 'HEAD' ? null : page.body, { status: 200, headers });
+  return held(env) ? holdPage(res) : res;
+}
+
+/* Held past the launch time (SITE_LOCK=on after LAUNCH_AT): the countdown would sit at zero, say "We are open" and
+   reload into the lock again. Show "Opening soon" instead, without the date or the countdown. */
+function held(env: GateEnv, now = Date.now()): boolean {
+  const at = Date.parse(env.LAUNCH_AT || LAUNCH_AT);
+  return locked(env, now) && !Number.isNaN(at) && now >= at;
+}
+function holdPage(res: Response): Response {
+  const text = (t: string) => ({ element(e: Element) { e.setInnerContent(t); } });
+  const attr = (name: string, value: string) => ({ element(e: Element) { e.setAttribute(name, value); } });
+  const desc = 'Energy Peptides opens its research catalog soon. Leave your email to be told when ordering opens.';
+  return new HTMLRewriter()
+    .on('title', text('Opening soon | Energy Peptides'))
+    .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', attr('content', desc))
+    .on('meta[property="og:title"], meta[name="twitter:title"]', attr('content', 'Energy Peptides: opening soon'))
+    .on('[data-kicker]', text('Opening soon'))
+    .on('[data-launch]', { element(e) { e.setAttribute('hidden', ''); e.setAttribute('aria-hidden', 'true'); e.removeAttribute('role'); } })
+    .on('[data-thanks]', text('Thank you. We will write when ordering opens.'))
+    .transform(res);
 }
 
 export default {

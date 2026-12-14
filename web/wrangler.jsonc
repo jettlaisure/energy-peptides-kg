@@ -17,6 +17,10 @@
   // Non-secret configuration. Secrets (TAGADA_API_KEY, TAGADA_STORE_ID, TAGADA_WEBHOOK_SECRET) are set with
   // `wrangler secret put <NAME>` in production and in `.dev.vars` locally — never here.
   "vars": {
+    // Pre-launch gate (src/worker.ts, src/lib/launch.ts). "on" holds the gate up past LAUNCH_AT until Jett removes it
+    // (Jett, 2026-12-13). TO LAUNCH: set this to "off" (or delete the line), commit, deploy. Changing it only in the
+    // Cloudflare dashboard works until the next deploy, which puts this value back.
+    "SITE_LOCK": "on",
     "PAYMENT_MODE": "tagada",                     
     "TAGADA_BASE_URL": "https://api.tagada.io",
     "TAGADA_ENV": "live",
