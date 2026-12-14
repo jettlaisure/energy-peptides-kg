@@ -1,12 +1,13 @@
 /* What follows an order's payment status, whichever path learned it (checkout, 3DS status poll, Kashu webhook).
    Each step is idempotent, so a status reported twice changes nothing the second time.
-     paid      → owner alert; Navy's one-time reorder discount is marked used
+     paid      → owner alert; Navy's one-time reorder discount is marked used; affiliate commission earned
      failed    → store credit reserved for the order goes back
-     refunded  → store credit spent on the order is restored with its original expiry (if still ahead)
+     refunded  → store credit spent on the order is restored with its original expiry (if still ahead); commission reversed
    Membership fees have their own row type (membership_payments) and are applied by applyMembershipPayment. */
 import type { Env } from './env';
 import { alertOrderPaid } from './alerts';
 import { markReorderUsed, releaseCredit, restoreCreditForRefund, applyMembershipPayment, membershipPaymentIdByPayment, setMembershipPaymentStatus } from './membership';
+import { earnCommission, reverseCommission } from './affiliates';
 import { orderIdByPayment, setOrderPayment, setStatusByPayment } from './orders';
 
 export async function settleOrder(env: Env, orderId: string, status: string): Promise<void> {
@@ -14,11 +15,13 @@ export async function settleOrder(env: Env, orderId: string, status: string): Pr
   if (!o) return;
   if (status === 'paid') {
     if (o.discount_kind === 'reorder') await markReorderUsed(env.DB, o.email);
+    await earnCommission(env.DB, orderId);
     await alertOrderPaid(env, orderId);
   } else if (status === 'failed' || status === 'canceled') {
     await releaseCredit(env.DB, orderId);
   } else if (status === 'refunded') {
     await restoreCreditForRefund(env.DB, orderId, o.email);
+    await reverseCommission(env.DB, orderId);
   }
 }
 

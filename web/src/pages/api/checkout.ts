@@ -8,6 +8,8 @@ import { orderingOpen } from '../../server/ordering';
 import { settleOrder } from '../../server/settle';
 import { CFG, COOKIE, memberContext, reserveCredit, verifiedEmail } from '../../server/membership';
 import { priceOrder } from '../../lib/membership-rules';
+import { referralFor } from '../../server/affiliates';
+import { REF_COOKIE } from '../../lib/affiliate-rules';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,7 +54,10 @@ export const POST: APIRoute = async ({ request, url, cookies }) => {
   const ctx = verified ? await memberContext(env.DB, buyer) : null;
   const tier = ctx?.tier ?? CFG.tiers[0];
   const useCredit = body?.useCredit !== false;
-  const p = priceOrder(CFG, { tier, subtotal, memberPct: ctx?.discount.pct ?? 0, credit: useCredit ? ctx?.credit.cents ?? 0 : 0, storeShipping: shippingCents, maxDiscountPct: CFG.max_total_discount_pct });
+  // Affiliate link (lib/affiliate-rules.ts): the order is credited to the last link clicked; its customer discount is a
+  // promo, so priceOrder applies the larger of it and member pricing, never both, never over the cap.
+  const ref = await referralFor(env.DB, cookies.get(REF_COOKIE)?.value, buyer).catch(() => null);
+  const p = priceOrder(CFG, { tier, subtotal, memberPct: ctx?.discount.pct ?? 0, promoPct: ref?.discountPct ?? 0, credit: useCredit ? ctx?.credit.cents ?? 0 : 0, storeShipping: shippingCents, maxDiscountPct: CFG.max_total_discount_pct });
   const discountKind = p.discountSource === 'member' ? ctx!.discount.kind : p.discountSource;
 
   // ---- record, reserve credit, then charge the card for what credit does not cover ----
@@ -63,7 +68,7 @@ export const POST: APIRoute = async ({ request, url, cookies }) => {
     id: orderId, email: buyer, firstName: c.firstName.trim(), lastName: c.lastName.trim(),
     shipping: { organization: s.organization ?? '', line1: s.line1, line2: s.line2 ?? '', city: s.city, state: s.state, postalCode: s.postalCode, country: 'US', phone: c.phone ?? '' },
     items: lines, subtotalCents: subtotal, shippingCents: p.shipping, totalCents: p.total, paymentMode: paidByCredit ? 'credit' : adapter.mode,
-    discountCents: p.discount, memberLevel: tier.name, creditCents: p.creditApplied, discountKind,
+    discountCents: p.discount, memberLevel: tier.name, creditCents: p.creditApplied, discountKind, affiliateCode: ref?.code ?? null,
   });
   try { await reserveCredit(env.DB, buyer, orderId, p.creditApplied); }
   catch { await setOrderPayment(env.DB, orderId, 'failed', undefined, undefined, 'credit changed'); return json({ error: 'Your store credit balance changed. Reload checkout and try again.' }, 409); }

@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS orders (
   discount_cents INTEGER NOT NULL DEFAULT 0,   -- member discount on products (subtotal is before it)
   member_level TEXT,                  -- tier priced at: Navy | Graphite | Black
   credit_cents INTEGER NOT NULL DEFAULT 0,     -- part of total_cents paid from store credit (the card paid the rest)
-  discount_kind TEXT                  -- tier | reorder (Navy's one-time 10%) | promo; null = no discount
+  discount_kind TEXT,                 -- tier | reorder (Navy's one-time 10%) | promo; null = no discount
+  affiliate_code TEXT                 -- affiliates.code whose link brought this order (last click), or null
 );
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_payment ON orders(payment_id);
@@ -112,3 +113,34 @@ CREATE TABLE IF NOT EXISTS launch_signups (  -- pre-launch lock page: emails to 
   created_at TEXT NOT NULL,
   source TEXT
 );
+-- Affiliate links (2026-12-13; rules in src/lib/affiliate-rules.ts, settings in site.yaml `affiliates`).
+CREATE TABLE IF NOT EXISTS affiliates (
+  code TEXT PRIMARY KEY,                        -- upper case A-Z 0-9 -, 3-24 chars; the link is /r/<code>
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,                          -- lower case; orders placed with this email earn nothing (self-referral)
+  commission_pct REAL NOT NULL,
+  customer_discount_pct REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'active',        -- active | paused (a paused link still redirects but attributes nothing)
+  created_at TEXT NOT NULL,
+  note TEXT
+);
+CREATE TABLE IF NOT EXISTS affiliate_clicks (   -- link visits per affiliate per UTC day (no IPs or other visitor data)
+  code TEXT NOT NULL,
+  day TEXT NOT NULL,
+  clicks INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (code, day)
+);
+CREATE TABLE IF NOT EXISTS affiliate_commissions (  -- one row per paid order that came through a link
+  order_id TEXT PRIMARY KEY REFERENCES orders(id),
+  code TEXT NOT NULL,
+  base_cents INTEGER NOT NULL,                  -- product subtotal after discount
+  pct REAL NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  status TEXT NOT NULL,                         -- earned | paid | reversed (refunded; if paid_at is set, owed back) | clawed_back
+  earned_at TEXT NOT NULL,
+  payable_at TEXT NOT NULL,                     -- earned_at + hold_days
+  reversed_at TEXT,
+  paid_at TEXT,
+  payout_ref TEXT                               -- what the owner paid with (e.g. "PayPal 2027-01-31")
+);
+CREATE INDEX IF NOT EXISTS idx_comm_code ON affiliate_commissions(code, status);

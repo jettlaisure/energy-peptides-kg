@@ -52,6 +52,14 @@ def main(argv=None):
     p.add_argument("action", choices=["pull", "mark"]); p.add_argument("--remote", action="store_true", help="production D1 instead of local")
     p.add_argument("--apply", action="store_true", help="write events to seeds and mark orders synced (default: preview)")
     p.add_argument("--no-mark", action="store_true", help="with --apply: write seeds only; run `kg orders mark` after the commit is pushed")
+    p = sub.add_parser("affiliates", help="affiliate links: add, list, pause/resume, report owed commission, record a payout (site D1)")
+    p.add_argument("action", choices=["add", "list", "link", "pause", "resume", "set", "report", "paid"])
+    p.add_argument("code", nargs="?"); p.add_argument("--name"); p.add_argument("--email"); p.add_argument("--note")
+    p.add_argument("--commission", type=float, help="percent of the product subtotal after discount (default site.yaml)")
+    p.add_argument("--discount", type=float, help="customer discount percent (default site.yaml; never stacks with member pricing)")
+    p.add_argument("--path", default="", help="link: land on this page, e.g. products/bpc-157")
+    p.add_argument("--ref", help="paid: how it was paid, e.g. 'PayPal 2027-01-31'")
+    p.add_argument("--remote", action="store_true", help="production D1 instead of local")
     p = sub.add_parser("add-edge", help="manual edge: kg add-edge 'Page:/faq' INCLUDES_FAQ 'FAQItem:FAQ-1'")
     p.add_argument("src"); p.add_argument("rel"); p.add_argument("dst"); p.add_argument("--source", default="manual"); p.add_argument("--confidence", default="high")
 
@@ -184,6 +192,35 @@ def main(argv=None):
             print("skipped:", sk)
         print(f"orders={r['orders']} events={r['events']} refunded_unpulled={r['refunded_unpulled']} applied={r['applied']}"
               + ("" if a.apply else "  (preview; add --apply, then `kg ingest`)"))
+    elif a.cmd == "affiliates":
+        from . import affiliates as af
+        usd = lambda c: f"${c / 100:,.2f}"
+        try:
+            if a.action == "add":
+                if not (a.code and a.name and a.email):
+                    print("usage: kg affiliates add CODE --name NAME --email EMAIL [--commission 15] [--discount 0]"); return 1
+                r = af.add(a.code, a.name, a.email, a.commission, a.discount, a.note, a.remote)
+                print(f"added {r['code']}: {r['commission_pct']}% commission, {r['customer_discount_pct']}% customer discount\nlink: {r['link']}")
+            elif a.action == "list":
+                for r in af.listing(a.remote):
+                    print(f"{r['code']:<14} {r['status']:<7} {r['commission_pct']:>5}%  disc {r['customer_discount_pct']:>4}%  clicks {r['clicks']:>5}  orders {r['orders']:>4}  {r['name']}")
+            elif a.action == "link":
+                print(af.link(af.code_of(a.code or ""), a.path))
+            elif a.action in ("pause", "resume"):
+                af.update(a.code or "", a.remote, status="paused" if a.action == "pause" else "active"); print("ok")
+            elif a.action == "set":
+                af.update(a.code or "", a.remote, commission=a.commission, discount=a.discount); print("ok")
+            elif a.action == "report":
+                for r in af.report(a.remote):
+                    owed = r["payable_cents"] - r["clawback_cents"]
+                    print(f"{r['code']:<14} owed now {usd(owed):>10}  (earned {usd(r['payable_cents'])}, refunds to take back {usd(r['clawback_cents'])})"
+                          f"  in hold {usd(r['held_cents'])}  paid to date {usd(r['paid_cents'])}  orders {r['orders']}  {r['name']} <{r['email']}>")
+            elif a.action == "paid":
+                if not (a.code and a.ref):
+                    print("usage: kg affiliates paid CODE --ref 'PayPal 2027-01-31'"); return 1
+                af.mark_paid(a.code, a.ref, a.remote); print("ok")
+        except ValueError as e:
+            print(e); return 1
     elif a.cmd == "add-edge":
         s, d = st.resolve_any(a.src), st.resolve_any(a.dst)
         if not s or not d:

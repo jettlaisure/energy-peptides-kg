@@ -104,6 +104,27 @@ npx wrangler d1 execute energy-peptides-orders --remote --command "UPDATE member
 npx wrangler d1 execute energy-peptides-orders --remote --command "INSERT INTO credit_ledger (email, amount_cents, reason, note, expires_at, created_at) VALUES ('…', 5000, 'admin_adjustment', 'why', '2027-12-06T00:00:00Z', datetime('now'))"
 ```
 
+## Affiliate links
+Since 2026-12-13. A link `https://energypeptides.us/r/<CODE>` (or `/r/<CODE>/products/<slug>` to land on a product)
+counts a click, sets the `ep_ref` cookie for 30 days (the last link clicked wins) and redirects within this site only.
+Settings in `../site.yaml` (`affiliates`); rules in `src/lib/affiliate-rules.ts` (tests: `node --test tests/affiliates.test.ts`);
+server side in `src/server/affiliates.ts`, `src/pages/r/[...path].ts` and `src/server/settle.ts`.
+
+- **Checkout**: the order records the affiliate (`orders.affiliate_code`). An affiliate's customer discount is a promo:
+  the larger of it and member pricing applies, never both, never above 25%. Orders placed with the affiliate's own
+  email are not credited and get no discount.
+- **Commission**: default 15% of the product subtotal after discount (not shipping), earned when the order is paid,
+  payable after a 30-day hold, reversed on refund (if already paid out, the report shows it to take back).
+- **Managing** (add `--remote` for production):
+  `uv run kg affiliates add JANE --name "Jane Doe" --email jane@lab.org [--commission 15] [--discount 0]`,
+  `kg affiliates list`, `kg affiliates link JANE --path products/bpc-157`, `kg affiliates pause|resume JANE`,
+  `kg affiliates set JANE --commission 20`, `kg affiliates report` (owed now / in hold / paid to date),
+  `kg affiliates paid JANE --ref "PayPal 2027-01-31"` after paying them by hand.
+- **D1 tables**: `affiliates`, `affiliate_clicks` (counts per day only, no visitor data), `affiliate_commissions`.
+  Existing databases: run `migrations/2026-12-13-affiliates.sql` once (`--local` and `--remote`).
+- **Affiliate terms**: affiliates may describe products only as research compounds, with the compliance line, using
+  approved Claims (`/marketing-copy`); no human-use, dosing or health claims; they must disclose they are paid.
+
 ## Payment paths
 `src/server/payments/stub.ts` (test) and `src/server/payments/tagada.ts` (Kashu / TagadaPay direct S2S:
 create-from-token → optional 3DS → process). Selection is by `PAYMENT_MODE`. Webhook verification accepts both

@@ -16,7 +16,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
     <h1 class="t-section">Checkout</h1>
     {paymentMode === 'stub' && <p class="notice" style="margin-top:var(--s4)">Test mode. No card is charged and no card number is required; orders are recorded as test orders.</p>}
     {paymentMode !== 'stub' && import.meta.env.PUBLIC_TAGADA_ENV !== 'live' && <p class="notice" style="margin-top:var(--s4)">Test mode. Payments run against the sandbox processor: any card number is accepted and nothing is charged.</p>}
-    <form class="co" id="checkout" data-mode={paymentMode} data-tokenizer-env={tokenizerEnv} data-shipping={Math.round(site.shipping_usd * 100)} data-free={Math.round(site.free_shipping_over_usd * 100)} novalidate>
+    <form class="co" id="checkout" data-mode={paymentMode} data-tokenizer-env={tokenizerEnv} data-shipping={Math.round(site.shipping_usd * 100)} data-free={Math.round(site.free_shipping_over_usd * 100)} data-max-discount={site.membership?.max_total_discount_pct ?? 25} novalidate>
       <div class="paper form stack">
         <fieldset class="stack">
           <legend class="t-sub">Contact</legend>
@@ -104,8 +104,13 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
   // Order of operations as the server (lib/membership-rules.ts priceOrder): discount, shipping, then credit, then card.
   let member: { tier: string; discountPct: number; discountKind: string | null; freeShippingOver: number | null; credit: number; creditExpires: string | null } | null = null;
   let cardDue = subtotal;
+  // Affiliate link discount (/api/referral): a promo, so as the server the larger of it and member pricing applies, capped.
+  let refPct = 0;
+  const maxPct = Number(form.dataset.maxDiscount ?? 25);
   const render = () => {
-    const pct = member?.discountPct ?? 0;
+    const memberPct = member?.discountPct ?? 0;
+    const pct = Math.min(Math.max(memberPct, refPct), maxPct);
+    const viaRef = refPct > memberPct;
     const discount = Math.round((subtotal * pct) / 100), net = subtotal - discount;
     const over = member?.freeShippingOver;
     const ship = over != null && net >= over * 100 ? 0 : net >= Number(form.dataset.free) ? 0 : Number(form.dataset.shipping);
@@ -113,7 +118,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
     cardDue = total - credit;
     form.querySelector('[data-subtotal]')!.textContent = fmt(subtotal);
     form.querySelector<HTMLElement>('[data-discount-row]')!.hidden = discount === 0;
-    form.querySelector('[data-discount-label]')!.textContent = member?.discountKind === 'reorder' ? `First reorder (${pct}% off)` : `${member?.tier ?? 'Member'} discount (${pct}% off)`;
+    form.querySelector('[data-discount-label]')!.textContent = viaRef ? `Referral discount (${pct}% off)` : member?.discountKind === 'reorder' ? `First reorder (${pct}% off)` : `${member?.tier ?? 'Member'} discount (${pct}% off)`;
     form.querySelector('[data-discount]')!.textContent = `−${fmt(discount)}`;
     form.querySelector('[data-ship]')!.textContent = ship === 0 ? 'Free' : fmt(ship);
     form.querySelector('[data-total]')!.textContent = fmt(total);
@@ -131,6 +136,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
     if (submitBtn && !submitBtn.disabled) submitBtn.textContent = cardDue === 0 && credit > 0 ? 'Place order with credit' : 'Place order';
   };
   render();
+  fetch('/api/referral').then((r) => r.json()).then((d) => { refPct = Number(d?.discountPct) || 0; if (refPct) render(); }).catch(() => {});
 
   // ---- membership status (see /membership/) ----
   const emailEl = form.querySelector<HTMLInputElement>('#email')!;
