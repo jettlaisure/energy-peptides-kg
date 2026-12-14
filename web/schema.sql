@@ -146,3 +146,8 @@ CREATE TABLE IF NOT EXISTS affiliate_commissions (  -- one row per paid order pl
   payout_ref TEXT                               -- what the owner paid with (e.g. "PayPal 2027-01-31")
 );
 CREATE INDEX IF NOT EXISTS idx_comm_code ON affiliate_commissions(code, status);
+CREATE TABLE IF NOT EXISTS admin_login_attempts (  -- affiliate admin: wrong passwords per IP, for the guess limit (admin/access.ts)
+  ip TEXT PRIMARY KEY,
+  fails INTEGER NOT NULL,
+  window_start TEXT NOT NULL
+);

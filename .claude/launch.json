@@ -57,7 +57,10 @@
         "--prefix",
         "web",
         "run",
-        "admin:dev"
+        "admin:dev",
+        "--",
+        "--var",
+        "ADMIN_PASSWORD:local-admin-test-only"
       ],
       "port": 8789
     },

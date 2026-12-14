@@ -136,18 +136,16 @@ A small separate app for adding and tracking affiliates: list with owed / in hol
 links, record payouts. Code in `admin/` (its own Worker, `wrangler.admin.jsonc`, not part of the public site), on
 the same orders database. It shows no customer names or emails: orders appear by id, date and amount.
 
-- **Local**: `npm run admin:dev`, then http://localhost:8789 (uses the same local database as `npm run serve`).
-- **Login**: Cloudflare Access. The app checks the Access login on every request and refuses everything while
-  `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` are empty, so it is safe to deploy before Access is set up.
-- **First deploy**:
-  1. `npm run admin:deploy` (creates the `energy-peptides-admin` Worker).
-  2. Cloudflare dashboard → Workers & Pages → energy-peptides-admin → Settings → Domains & Routes → add the custom
-     domain `admin.energypeptides.us`.
-  3. Zero Trust → Access → Applications → Add → Self-hosted: domain `admin.energypeptides.us`; policy Allow,
-     Include → Emails → the owner's email; login method One-time PIN. Copy the Application Audience (AUD) tag; the
-     team domain is under Zero Trust → Settings (`<team>.cloudflareaccess.com`).
-  4. Put both in `wrangler.admin.jsonc` `vars` (they are not secrets), commit, `npm run admin:deploy` again.
-     Optional: `ADMIN_EMAILS` (comma-separated) as a second allow-list.
+- **Sign-in**: one shared password for the owner and partners, from any device (30-day session per device). It is
+  the Worker secret `ADMIN_PASSWORD`; nobody can sign in until it is set. Set or change it (changing it signs every
+  device out): `npx wrangler secret put ADMIN_PASSWORD -c wrangler.admin.jsonc` (it asks for the password; use a long
+  one, e.g. four random words). 10 wrong tries from one address lock that address out for 15 minutes.
+- **Address**: https://energy-peptides-admin.seanmccully2.workers.dev, or attach a custom domain such as
+  `admin.energypeptides.us` (dashboard → Workers & Pages → energy-peptides-admin → Settings → Domains & Routes).
+- **Local**: `npm run admin:dev`, then http://localhost:8789 (same local database as `npm run serve`); the local
+  preview config in `.claude/launch.json` passes a test-only password.
+- **Deploy**: from a clean checkout of main, `npm run admin:deploy`. Existing databases: run
+  `migrations/2026-12-13-admin-login.sql` once.
 - **Rules**: the same as `kg affiliates` (`kg/affiliates.py`); both work, use either.
 
 ## Payment paths

@@ -1,5 +1,6 @@
 /* Affiliate admin: a separate Cloudflare Worker (wrangler.admin.jsonc) on the site's orders database. Not part of the
-   public site. Every request needs a Cloudflare Access login (admin/access.ts); without one it answers 403.
+   public site. Signed in with the shared admin password (admin/access.ts); every other page needs the session.
+     GET  /login       sign-in page;  POST /login;  POST /logout
      GET  /            all affiliates, what is owed and in hold
      GET  /new         add form;  POST /new
      GET  /a/<CODE>    one affiliate: payout, orders, share links, settings
@@ -7,9 +8,9 @@
    Same rules as the site (src/lib/affiliate-rules.ts) and `kg affiliates`; limits from site.yaml `affiliates`. */
 import catalog from '../src/data/catalog.json';
 import { normalizeCode } from '../src/lib/affiliate-rules';
-import { adminIdentity, sameOrigin, type AdminEnv } from './access';
+import { login, logoutCookie, sameOrigin, signedIn, type AdminEnv } from './access';
 import { addAffiliate, codeExists, getAffiliate, listAffiliates, markPaid, ordersFor, sales30d, setStatus, updateAffiliate } from './db';
-import { dashboard, detail, layout, newForm, notFound, type FormValues, type Limits } from './views';
+import { dashboard, detail, layout, loginPage, newForm, notFound, type FormValues, type Limits } from './views';
 
 const site = catalog.site as any;
 const LIM: Limits = { default_commission_pct: 15, default_customer_discount_pct: 10, max_commission_pct: 30, max_customer_discount_pct: 15, hold_days: 30, cookie_days: 30, ...(site.affiliates ?? {}) };
@@ -23,7 +24,11 @@ const SEC = {
   'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };
 const page = (html: string, status = 200) => new Response(html, { status, headers: SEC });
-const redirect = (to: string) => new Response(null, { status: 303, headers: { location: to, 'cache-control': 'no-store' } });
+const redirect = (to: string, cookie?: string) => {
+  const headers = new Headers({ location: to, 'cache-control': 'no-store' });
+  if (cookie) headers.append('set-cookie', cookie);
+  return new Response(null, { status: 303, headers });
+};
 const FLASH: Record<string, string> = { added: 'Affiliate added. Send them their code and link below.', saved: 'Changes saved.', paused: 'Code paused.', resumed: 'Code active again.', paid: 'Payout recorded.' };
 
 function validate(f: FormValues, withCode: boolean) {
@@ -48,11 +53,22 @@ async function form(req: Request): Promise<Record<string, string>> {
 
 export default {
   async fetch(req: Request, env: AdminEnv): Promise<Response> {
-    const who = await adminIdentity(req, env);
-    if (!who) return new Response('Not authorised.', { status: 403, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } });
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     if (req.method === 'POST' && !sameOrigin(req)) return new Response('Bad origin.', { status: 403 });
+
+    if (path === '/login') {
+      if (req.method === 'POST') {
+        const f = await form(req);
+        const r = await login(req, env, f.password ?? '');
+        return r.ok ? redirect('/', r.cookie) : page(loginPage(r.error), r.status);
+      }
+      if (await signedIn(req, env)) return redirect('/');
+      return page(loginPage(url.searchParams.get('out') ? 'You are signed out.' : undefined, !!url.searchParams.get('out')));
+    }
+    if (path === '/logout' && req.method === 'POST') return redirect('/login?out=1', logoutCookie(req));
+    if (!(await signedIn(req, env))) return req.method === 'GET' ? redirect('/login') : new Response('Signed out.', { status: 401 });
+    const who = 'admin';
     const flashKey = url.searchParams.get('msg') ?? '';
     const flash = FLASH[flashKey] ? { text: FLASH[flashKey] } : undefined;
 

@@ -67,6 +67,7 @@ input.code-in { font-family: var(--mono); text-transform: uppercase; letter-spac
 .copy input { font-family: var(--mono); font-size: 14px; background: var(--cream); }
 .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; }
 @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .hide-sm { display: none; } }
+.login { max-width: 420px; width: 100%; margin: 8vh auto 0; }
 .empty { text-align: center; padding: 40px 16px; color: var(--dim); }
 .back { font-size: 14px; color: var(--dim); text-decoration: none; } .back:hover { color: var(--ink); }
 select { font: 15px var(--sans); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 4px; background: #fff; color: var(--ink); width: 100%; }
@@ -81,7 +82,7 @@ document.addEventListener('click', (e) => { const r = e.target.closest('tr[data-
 export function layout(title: string, who: string, body: string, flash?: { text: string; bad?: boolean }): string {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${title === 'Affiliates' ? 'Affiliates' : `${h(title)} · Affiliates`}</title><style>${CSS}</style></head>
-<body><header class="top"><a class="brand" href="/"><b>EP</b><span>Affiliates</span></a><span class="who">${who === 'local' ? 'Local development' : `Signed in as ${h(who)}`}</span></header>
+<body><header class="top"><a class="brand" href="/"><b>EP</b><span>Affiliates</span></a>${who ? `<form method="post" action="/logout"><button class="btn ghost small" type="submit">Sign out</button></form>` : ''}</header>
 <main>${flash ? `<div class="flash${flash.bad ? ' bad' : ''}" role="status">${h(flash.text)}</div>` : ''}${body}</main>
 <script>${COPY_JS}</script></body></html>`;
 }
@@ -188,6 +189,16 @@ export function detail(a: AffiliateRow, orders: OrderRow[], domain: string, prod
           <div><button class="btn" type="submit">Save changes</button></div></form></section>
     </div>
   </div>`;
+}
+
+export function loginPage(message?: string, ok = false): string {
+  return layout('Sign in', '', `<form class="panel stack login" method="post" action="/login">
+      <h1>Sign in</h1>
+      <p class="sub" style="margin:0">Affiliate admin for Energy Peptides.</p>
+      ${message ? `<p class="${ok ? 'flash' : 'flash bad'}" role="status" style="margin:0">${h(message)}</p>` : ''}
+      <label>Password<input name="password" type="password" autocomplete="current-password" required autofocus></label>
+      <div><button class="btn" type="submit">Sign in</button></div>
+    </form>`);
 }
 
 export function notFound(): string {
