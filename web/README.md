@@ -104,23 +104,29 @@ npx wrangler d1 execute energy-peptides-orders --remote --command "UPDATE member
 npx wrangler d1 execute energy-peptides-orders --remote --command "INSERT INTO credit_ledger (email, amount_cents, reason, note, expires_at, created_at) VALUES ('…', 5000, 'admin_adjustment', 'why', '2027-12-06T00:00:00Z', datetime('now'))"
 ```
 
-## Affiliate links
-Since 2026-12-13. A link `https://energypeptides.us/r/<CODE>` (or `/r/<CODE>/products/<slug>` to land on a product)
-counts a click, sets the `ep_ref` cookie for 30 days (the last link clicked wins) and redirects within this site only.
-Settings in `../site.yaml` (`affiliates`); rules in `src/lib/affiliate-rules.ts` (tests: `node --test tests/affiliates.test.ts`);
-server side in `src/server/affiliates.ts`, `src/pages/r/[...path].ts` and `src/server/settle.ts`.
+## Affiliate codes
+Since 2026-12-13. Each affiliate has one code, and it reaches checkout two ways:
+- **Typed** (social, podcasts): the customer enters `JANE` in the Code box at checkout.
+- **Link** (email cross-marketing): `https://energypeptides.us/r/JANE` (or `/r/JANE/products/<slug>`) counts a click,
+  applies the code to the Code box for 30 days and redirects within this site only.
 
-- **Checkout**: the order records the affiliate (`orders.affiliate_code`). An affiliate's customer discount is a promo:
-  the larger of it and member pricing applies, never both, never above 25%. Orders placed with the affiliate's own
-  email are not credited and get no discount.
+Whatever code is in the box when the order is placed gets the credit; the customer can remove it. Settings in
+`../site.yaml` (`affiliates`); rules in `src/lib/affiliate-rules.ts` (tests: `node --test tests/affiliates.test.ts`);
+server side in `src/server/affiliates.ts`, `src/pages/api/referral.ts`, `src/pages/r/[...path].ts`, `src/server/settle.ts`.
+
+- **Discount**: default 10% per code (set 0 for partners who should not discount). It is a promo: the larger of it
+  and member pricing applies, never both, never above 25%. Orders placed with the affiliate's own email are not
+  credited and get no discount.
 - **Commission**: default 15% of the product subtotal after discount (not shipping), earned when the order is paid,
   payable after a 30-day hold, reversed on refund (if already paid out, the report shows it to take back).
 - **Managing** (add `--remote` for production):
-  `uv run kg affiliates add JANE --name "Jane Doe" --email jane@lab.org [--commission 15] [--discount 0]`,
+  `uv run kg affiliates add JANE --name "Jane Doe" --email jane@lab.org [--commission 15] [--discount 10]`,
   `kg affiliates list`, `kg affiliates link JANE --path products/bpc-157`, `kg affiliates pause|resume JANE`,
-  `kg affiliates set JANE --commission 20`, `kg affiliates report` (owed now / in hold / paid to date),
+  `kg affiliates set JANE --commission 20`, `kg affiliates report` (owed now / in hold / paid to date, and orders
+  and sales via link vs typed code),
   `kg affiliates paid JANE --ref "PayPal 2027-01-31"` after paying them by hand.
-- **D1 tables**: `affiliates`, `affiliate_clicks` (counts per day only, no visitor data), `affiliate_commissions`.
+- **D1 tables**: `affiliates`, `affiliate_clicks` (link clicks per day only, no visitor data), `affiliate_commissions`;
+  `orders.affiliate_code` and `orders.affiliate_source` (link | code).
   Existing databases: run `migrations/2026-12-13-affiliates.sql` once (`--local` and `--remote`).
 - **Affiliate terms**: affiliates may describe products only as research compounds, with the compliance line, using
   approved Claims (`/marketing-copy`); no human-use, dosing or health claims; they must disclose they are paid.

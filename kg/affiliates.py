@@ -1,4 +1,4 @@
-"""Affiliate links: manage affiliates and see commissions in the site's D1 database (web/src/lib/affiliate-rules.ts).
+"""Affiliate codes (typed at checkout, or applied by the link /r/<CODE>): manage affiliates and see commissions in the site's D1 database (web/src/lib/affiliate-rules.ts).
 Affiliates are people with emails and payouts, so they live in D1 like orders, never in the knowledge graph.
 Payouts are made by the owner by hand; `report` says what is owed, `paid` records that it was paid."""
 from __future__ import annotations
@@ -82,7 +82,8 @@ def listing(remote: bool) -> list[dict]:
 
 def report(remote: bool, now: str | None = None) -> list[dict]:
     """Per affiliate: owed now (earned, past the hold), held (earned, still in the hold), refunds to take back
-    (reversed after it was paid out), and the total paid so far. Cents."""
+    (reversed after it was paid out), the total paid so far, and orders and sales by how the code arrived
+    (link in an email, or typed from social). Cents."""
     now = now or dt.datetime.now(dt.timezone.utc).isoformat()
     return _d1(
         "SELECT a.code, a.name, a.email, "
@@ -90,7 +91,11 @@ def report(remote: bool, now: str | None = None) -> list[dict]:
         f"COALESCE(SUM(CASE WHEN m.status = 'earned' AND m.payable_at > {_q(now)} THEN m.amount_cents END), 0) AS held_cents, "
         "COALESCE(SUM(CASE WHEN m.status = 'reversed' AND m.paid_at IS NOT NULL THEN m.amount_cents END), 0) AS clawback_cents, "
         "COALESCE(SUM(CASE WHEN m.status IN ('paid', 'clawed_back') THEN m.amount_cents END), 0) AS paid_cents, "
-        "COUNT(CASE WHEN m.status != 'reversed' THEN 1 END) AS orders "
+        "COUNT(CASE WHEN m.status != 'reversed' THEN 1 END) AS orders, "
+        "COUNT(CASE WHEN m.status != 'reversed' AND m.source = 'link' THEN 1 END) AS link_orders, "
+        "COUNT(CASE WHEN m.status != 'reversed' AND m.source = 'code' THEN 1 END) AS code_orders, "
+        "COALESCE(SUM(CASE WHEN m.status != 'reversed' AND m.source = 'link' THEN m.base_cents END), 0) AS link_sales_cents, "
+        "COALESCE(SUM(CASE WHEN m.status != 'reversed' AND m.source = 'code' THEN m.base_cents END), 0) AS code_sales_cents "
         "FROM affiliates a LEFT JOIN affiliate_commissions m ON m.code = a.code GROUP BY a.code ORDER BY a.code", remote)
 
 

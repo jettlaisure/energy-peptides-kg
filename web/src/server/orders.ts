@@ -5,7 +5,7 @@ export interface NewOrder {
   subtotalCents: number; shippingCents: number; totalCents: number; paymentMode: string;
   discountCents?: number; memberLevel?: string;   // membership pricing (subtotal is before the discount)
   creditCents?: number; discountKind?: string | null;   // store credit applied; tier | reorder | promo
-  affiliateCode?: string | null;                        // affiliate link that brought the order (server/affiliates.ts)
+  affiliateCode?: string | null; affiliateSource?: string | null;   // affiliate code in the checkout box; link | code (typed)
 }
 export function newOrderId(): string {
   const t = Date.now().toString(36).toUpperCase();
@@ -15,9 +15,9 @@ export function newOrderId(): string {
 export async function createOrder(db: D1Database, o: NewOrder): Promise<void> {
   const now = new Date().toISOString();
   const stmts = [
-    db.prepare(`INSERT INTO orders (id, created_at, status, email, first_name, last_name, shipping_json, subtotal_cents, shipping_cents, total_cents, currency, attestation_at, payment_mode, discount_cents, member_level, credit_cents, discount_kind, affiliate_code)
-                VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(o.id, now, o.email, o.firstName, o.lastName, JSON.stringify(o.shipping), o.subtotalCents, o.shippingCents, o.totalCents, now, o.paymentMode, o.discountCents ?? 0, o.memberLevel ?? null, o.creditCents ?? 0, o.discountKind ?? null, o.affiliateCode ?? null),
+    db.prepare(`INSERT INTO orders (id, created_at, status, email, first_name, last_name, shipping_json, subtotal_cents, shipping_cents, total_cents, currency, attestation_at, payment_mode, discount_cents, member_level, credit_cents, discount_kind, affiliate_code, affiliate_source)
+                VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(o.id, now, o.email, o.firstName, o.lastName, JSON.stringify(o.shipping), o.subtotalCents, o.shippingCents, o.totalCents, now, o.paymentMode, o.discountCents ?? 0, o.memberLevel ?? null, o.creditCents ?? 0, o.discountKind ?? null, o.affiliateCode ?? null, o.affiliateSource ?? null),
     ...o.items.map((it) => db.prepare(`INSERT INTO order_items (order_id, sku, name, quantity, unit_cents) VALUES (?, ?, ?, ?, ?)`).bind(o.id, it.sku, it.name, it.quantity, it.unitCents)),
   ];
   await db.batch(stmts);

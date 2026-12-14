@@ -1,7 +1,7 @@
 /* Run: node --test web/tests/affiliates.test.ts (Node 22.18+ strips the types). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { attribute, commission, normalizeCode, refCookie, safeTarget, splitLinkPath, type AffiliateConfig } from '../src/lib/affiliate-rules.ts';
+import { attribute, codeDiscount, commission, normalizeCode, parseRef, refCookie, safeTarget, splitLinkPath, type AffiliateConfig } from '../src/lib/affiliate-rules.ts';
 import { priceOrder, type MembershipConfig, type Tier } from '../src/lib/membership-rules.ts';
 
 const cfg: AffiliateConfig = { cookie_days: 30, hold_days: 30, default_commission_pct: 15, default_customer_discount_pct: 0, max_commission_pct: 30, max_customer_discount_pct: 15 };
@@ -24,8 +24,20 @@ test('links only ever redirect within this site', () => {
   assert.equal(safeTarget('products', '?x=<script>'), '/products/');
 });
 
-test('cookie lasts cookie_days and is HttpOnly', () => {
-  assert.match(refCookie('JANE', 30), /^ep_ref=JANE; Path=\/; Max-Age=2592000; HttpOnly; SameSite=Lax; Secure$/);
+test('the applied code is kept for cookie_days, HttpOnly, with how it arrived', () => {
+  assert.match(refCookie('JANE', 'link', 30), /^ep_ref=link\.JANE; Path=\/; Max-Age=2592000; HttpOnly; SameSite=Lax; Secure$/);
+  assert.deepEqual(parseRef('link.JANE'), { code: 'JANE', source: 'link' });
+  assert.deepEqual(parseRef('code.jane'), { code: 'JANE', source: 'code' });
+  assert.deepEqual(parseRef('JANE'), { code: 'JANE', source: 'link' });
+  assert.equal(parseRef('code.<x>'), null);
+  assert.equal(parseRef(undefined), null);
+});
+
+test('a code shows its discount only while the affiliate is active', () => {
+  assert.equal(codeDiscount(jane, cfg), 10);
+  assert.equal(codeDiscount({ ...jane, customer_discount_pct: 0 }, cfg), 0);
+  assert.equal(codeDiscount({ ...jane, status: 'paused' }, cfg), null);
+  assert.equal(codeDiscount(null, cfg), null);
 });
 
 test('attribution: active only, never on the affiliate\'s own order, discount capped', () => {

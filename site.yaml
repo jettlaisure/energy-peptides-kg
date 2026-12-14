@@ -32,17 +32,19 @@ membership:
        free_shipping_over_usd: 100, early_access: true, account_contact: false, bulk_pricing: false, batch_reservation: false, net30: false}
     - {id: black, name: Black, tagline: For high-volume labs, fee_usd: 799, credit_usd: 799, discount_pct: 25, reorder_discount_pct: 0,
        free_shipping_over_usd: 100, early_access: true, account_contact: true, bulk_pricing: true, batch_reservation: true, net30: true}
-# Affiliate links (2026-12-13). A link /r/<CODE> (or /r/<CODE>/products/<slug>) sets a cookie for cookie_days; the last
-# link clicked wins. Commission is a percentage of the product subtotal after discounts (shipping and store credit
-# do not change it), earned when the order is paid, cancelled if it is refunded, payable after hold_days. Payouts are
-# made by the owner by hand; `kg affiliates report` lists what is owed. An affiliate's customer discount is a promo:
-# it never stacks with member pricing (the larger wins) and never passes membership.max_total_discount_pct.
-# Affiliates themselves live in D1 (`affiliates`), added with `kg affiliates add`. Rules: web/src/lib/affiliate-rules.ts.
+# Affiliate codes (2026-12-13). Each affiliate has one code. A link /r/<CODE> (or /r/<CODE>/products/<slug>), used in
+# emails, applies the code at checkout for cookie_days; on social the customer types the code into the same box.
+# Whatever code is in the box when the order is placed gets the credit. Commission is a percentage of the product
+# subtotal after discounts (shipping and store credit do not change it), earned when the order is paid, cancelled if
+# it is refunded, payable after hold_days. Payouts are made by the owner by hand; `kg affiliates report` lists what is
+# owed. A code's customer discount is a promo: it never stacks with member pricing (the larger wins) and never passes
+# membership.max_total_discount_pct. Affiliates live in D1 (`affiliates`), added with `kg affiliates add`.
+# Rules: web/src/lib/affiliate-rules.ts.
 affiliates:
   cookie_days: 30
   hold_days: 30
   default_commission_pct: 15
-  default_customer_discount_pct: 0
+  default_customer_discount_pct: 10   # a typed code needs a reason to type it; email partners can be set to 0
   max_commission_pct: 30
   max_customer_discount_pct: 15
 us_labs: [Freedom Diagnostics]   # certificate labs that support CL-25 ('Tested by an independent US laboratory')

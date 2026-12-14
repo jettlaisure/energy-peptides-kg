@@ -52,7 +52,7 @@ def main(argv=None):
     p.add_argument("action", choices=["pull", "mark"]); p.add_argument("--remote", action="store_true", help="production D1 instead of local")
     p.add_argument("--apply", action="store_true", help="write events to seeds and mark orders synced (default: preview)")
     p.add_argument("--no-mark", action="store_true", help="with --apply: write seeds only; run `kg orders mark` after the commit is pushed")
-    p = sub.add_parser("affiliates", help="affiliate links: add, list, pause/resume, report owed commission, record a payout (site D1)")
+    p = sub.add_parser("affiliates", help="affiliate codes (typed, or applied by /r/<CODE> links): add, list, pause/resume, report owed commission, record a payout (site D1)")
     p.add_argument("action", choices=["add", "list", "link", "pause", "resume", "set", "report", "paid"])
     p.add_argument("code", nargs="?"); p.add_argument("--name"); p.add_argument("--email"); p.add_argument("--note")
     p.add_argument("--commission", type=float, help="percent of the product subtotal after discount (default site.yaml)")
@@ -200,7 +200,7 @@ def main(argv=None):
                 if not (a.code and a.name and a.email):
                     print("usage: kg affiliates add CODE --name NAME --email EMAIL [--commission 15] [--discount 0]"); return 1
                 r = af.add(a.code, a.name, a.email, a.commission, a.discount, a.note, a.remote)
-                print(f"added {r['code']}: {r['commission_pct']}% commission, {r['customer_discount_pct']}% customer discount\nlink: {r['link']}")
+                print(f"added {r['code']}: {r['commission_pct']}% commission, {r['customer_discount_pct']}% customer discount\ncode (social): {r['code']}\nlink (email):  {r['link']}")
             elif a.action == "list":
                 for r in af.listing(a.remote):
                     print(f"{r['code']:<14} {r['status']:<7} {r['commission_pct']:>5}%  disc {r['customer_discount_pct']:>4}%  clicks {r['clicks']:>5}  orders {r['orders']:>4}  {r['name']}")
@@ -214,7 +214,8 @@ def main(argv=None):
                 for r in af.report(a.remote):
                     owed = r["payable_cents"] - r["clawback_cents"]
                     print(f"{r['code']:<14} owed now {usd(owed):>10}  (earned {usd(r['payable_cents'])}, refunds to take back {usd(r['clawback_cents'])})"
-                          f"  in hold {usd(r['held_cents'])}  paid to date {usd(r['paid_cents'])}  orders {r['orders']}  {r['name']} <{r['email']}>")
+                          f"  in hold {usd(r['held_cents'])}  paid to date {usd(r['paid_cents'])}  {r['name']} <{r['email']}>")
+                    print(f"{'':<14} via link {r['link_orders']} orders / {usd(r['link_sales_cents'])}   typed code {r['code_orders']} orders / {usd(r['code_sales_cents'])}")
             elif a.action == "paid":
                 if not (a.code and a.ref):
                     print("usage: kg affiliates paid CODE --ref 'PayPal 2027-01-31'"); return 1

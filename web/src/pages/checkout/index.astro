@@ -37,6 +37,18 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
             <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" autocomplete="given-name" required /></div>
             <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" autocomplete="family-name" required /></div>
           </div>
+          <div class="field promo" data-promo>
+            <label for="promoCode">Code <span class="dim">(optional)</span></label>
+            <div class="promo-row" data-promo-entry>
+              <input id="promoCode" data-promo-input autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" />
+              <button class="btn btn-secondary" type="button" data-promo-apply>Apply</button>
+            </div>
+            <div class="promo-row" data-promo-applied hidden>
+              <span class="promo-applied" data-promo-text></span>
+              <button class="btn btn-quiet" type="button" data-promo-remove>Remove</button>
+            </div>
+            <p class="hint" data-promo-msg role="status" aria-live="polite"></p>
+          </div>
         </fieldset>
         <fieldset class="stack">
           <legend class="t-sub">Shipping address <span class="dim">({site.ships_to})</span></legend>
@@ -104,11 +116,12 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
   // Order of operations as the server (lib/membership-rules.ts priceOrder): discount, shipping, then credit, then card.
   let member: { tier: string; discountPct: number; discountKind: string | null; freeShippingOver: number | null; credit: number; creditExpires: string | null } | null = null;
   let cardDue = subtotal;
-  // Affiliate link discount (/api/referral): a promo, so as the server the larger of it and member pricing applies, capped.
-  let refPct = 0;
+  // Affiliate code (/api/referral; lib/affiliate-rules.ts): applied by a link or typed here. Its discount is a promo, so
+  // as on the server the larger of it and member pricing applies, never both, capped.
+  let promo: { code: string; source: 'link' | 'code'; discountPct: number } | null = null;
   const maxPct = Number(form.dataset.maxDiscount ?? 25);
   const render = () => {
-    const memberPct = member?.discountPct ?? 0;
+    const memberPct = member?.discountPct ?? 0, refPct = promo?.discountPct ?? 0;
     const pct = Math.min(Math.max(memberPct, refPct), maxPct);
     const viaRef = refPct > memberPct;
     const discount = Math.round((subtotal * pct) / 100), net = subtotal - discount;
@@ -118,7 +131,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
     cardDue = total - credit;
     form.querySelector('[data-subtotal]')!.textContent = fmt(subtotal);
     form.querySelector<HTMLElement>('[data-discount-row]')!.hidden = discount === 0;
-    form.querySelector('[data-discount-label]')!.textContent = viaRef ? `Referral discount (${pct}% off)` : member?.discountKind === 'reorder' ? `First reorder (${pct}% off)` : `${member?.tier ?? 'Member'} discount (${pct}% off)`;
+    form.querySelector('[data-discount-label]')!.textContent = viaRef ? `Code ${promo!.code} (${pct}% off)` : member?.discountKind === 'reorder' ? `First reorder (${pct}% off)` : `${member?.tier ?? 'Member'} discount (${pct}% off)`;
     form.querySelector('[data-discount]')!.textContent = `−${fmt(discount)}`;
     form.querySelector('[data-ship]')!.textContent = ship === 0 ? 'Free' : fmt(ship);
     form.querySelector('[data-total]')!.textContent = fmt(total);
@@ -136,7 +149,40 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
     if (submitBtn && !submitBtn.disabled) submitBtn.textContent = cardDue === 0 && credit > 0 ? 'Place order with credit' : 'Place order';
   };
   render();
-  fetch('/api/referral').then((r) => r.json()).then((d) => { refPct = Number(d?.discountPct) || 0; if (refPct) render(); }).catch(() => {});
+
+  // ---- affiliate code box ----
+  const promoInput = form.querySelector<HTMLInputElement>('[data-promo-input]')!;
+  const promoApply = form.querySelector<HTMLButtonElement>('[data-promo-apply]')!;
+  const promoMsg = form.querySelector<HTMLElement>('[data-promo-msg]')!;
+  const showPromo = () => {
+    form.querySelector<HTMLElement>('[data-promo-entry]')!.hidden = !!promo;
+    form.querySelector<HTMLElement>('[data-promo-applied]')!.hidden = !promo;
+    if (promo) {
+      form.querySelector('[data-promo-text]')!.textContent = promo.discountPct > 0 ? `Code ${promo.code} applied, ${promo.discountPct}% off` : `Code ${promo.code} applied`;
+      const memberPct = member?.discountPct ?? 0;
+      promoMsg.textContent = promo.discountPct > 0 && memberPct >= promo.discountPct ? 'Your member pricing is better than this code, so member pricing applies.' : '';
+    }
+    render();
+  };
+  const applyPromo = async () => {
+    const code = promoInput.value.trim();
+    if (!code) return;
+    promoApply.disabled = true;
+    const r = await fetch('/api/referral', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    promoApply.disabled = false;
+    if (!r?.ok || !d.code) { promoMsg.textContent = d.error ?? 'That code could not be checked.'; return; }
+    promo = { code: d.code, source: d.source, discountPct: Number(d.discountPct) || 0 };
+    promoInput.value = ''; promoMsg.textContent = '';
+    showPromo();
+  };
+  promoApply.addEventListener('click', applyPromo);
+  promoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(); } });
+  form.querySelector('[data-promo-remove]')!.addEventListener('click', () => {
+    promo = null; promoMsg.textContent = ''; showPromo();
+    fetch('/api/referral', { method: 'DELETE' }).catch(() => {});
+  });
+  fetch('/api/referral').then((r) => r.json()).then((d) => { if (d?.code) { promo = { code: d.code, source: d.source, discountPct: Number(d.discountPct) || 0 }; showPromo(); } }).catch(() => {});
 
   // ---- membership status (see /membership/) ----
   const emailEl = form.querySelector<HTMLInputElement>('#email')!;
@@ -158,7 +204,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
       member = { tier: data.tier, discountPct: data.discountPct, discountKind: data.discountKind, freeShippingOver: data.freeShippingOver, credit: data.credit, creditExpires: data.creditExpires };
       lineEl.textContent = data.line; verifyEl.hidden = true;
     } else { if (data.canVerify === false) canVerify = false; lineEl.innerHTML = genericLine; verifyEl.hidden = !canVerify; }
-    render();
+    showPromo();
   };
   emailEl.addEventListener('change', refreshStatus);
   if (emailEl.value) refreshStatus();
@@ -211,6 +257,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
       customer: { email: v('email'), firstName: v('firstName'), lastName: v('lastName'), phone: v('phone') },
       shipping: { organization: v('organization'), line1: v('line1'), line2: v('line2'), city: v('city'), state: v('state'), postalCode: v('postalCode'), country: 'US' },
       attestation: fd.get('attestation') === 'on',
+      affiliateCode: promo?.code ?? null,
       tagadaToken, scaRequired,
     };
     let res: Response;
@@ -239,6 +286,10 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
   .member-verify { display: grid; gap: 8px; }
   .member-verify[hidden] { display: none; }
   .member-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .promo-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .promo-row[hidden] { display: none; }
+  .promo-row input { flex: 1 1 10em; max-width: 16em; text-transform: uppercase; letter-spacing: .06em; }
+  .promo-applied { font-size: 14px; font-weight: 500; color: var(--paper-text); }
   .member-code { width: 9em; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
   .check { display: flex; gap: var(--s3); align-items: start; font-size: 14px; color: var(--paper-text); }
   .check input { margin: 3px 0 0; width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--ink); }
