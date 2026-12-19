@@ -1,6 +1,6 @@
 /* Energy Peptides — website palette (2026-12-02, per Jett): the cream-and-navy of the site header, homepage
    hero and footer is the base for every page. Navy is a band, not the ground: use .theme-dark for a
-   section that should stay dark (the homepage membership band, the membership tier cards). */
+   section that should stay dark. The membership band went cream on 2026-12-19. */
 :root {
   color-scheme: light;
   /* surface */

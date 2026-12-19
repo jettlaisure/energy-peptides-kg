@@ -70,26 +70,26 @@ function perks(t: Tier): string[] {
   })}
 </div>
 <style>
-  /* On the navy band. Navy → Cream (the homepage hero's #F4F0E7) → soft antique Gold (Jett, 2026-12-19); the colours mark status only, never contents. Hairlines,
-     no shadows (BR-LAYOUT). The Gold card is the view's one gold element (BR-COLOUR); Cream and Gold carry navy ink.
-     Each card sets its palette in custom properties; the rules below only read them. */
+  /* On the cream band (Jett, 2026-12-19: the cards should feel of a piece with the site, not harsh). Navy → Cream →
+     soft antique Gold; the colours mark status only, never contents. Hairlines, no shadows (BR-LAYOUT). The Navy card is
+     the site's navy ink; Cream is a paper card with a hairline like the site's other panels; Gold is a pale, muted gold
+     with navy ink and is the view's one gold element (BR-COLOUR). Each card sets its palette in custom properties. */
   .tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
   .tier {
-    --ink: #F7F4EE; --dim: #B9BBC5; --soft: #D2D5DF; --body: #E8E6E1; --accent: #E6DAC4;
-    --rule: rgba(255, 255, 255, .12); --line: rgba(230, 218, 196, .45); --focus: #F0D48A;
-    position: relative; display: flex; flex-direction: column; padding: 36px 32px 28px; border-radius: var(--radius);
-    border: 1px solid rgba(255, 255, 255, .1); color: var(--ink);
-  }
-  .tier-navy { background: #1B2238; }
-  .tier-graphite {
     --ink: #11162A; --dim: #4D5869; --soft: #2E3648; --body: #222A3C; --accent: #11162A;
-    --rule: #D9D6CE; --line: rgba(17, 22, 42, .4); --focus: #11162A;
-    background: #F4F0E7; border-color: #F4F0E7;
+    --rule: #D9D6CE; --line: rgba(17, 22, 42, .35); --focus: #11162A;
+    position: relative; display: flex; flex-direction: column; padding: 36px 32px 28px; border-radius: var(--radius);
+    border: 1px solid var(--rule); color: var(--ink);
   }
+  .tier-navy {
+    --ink: #F7F4EE; --dim: #B9BBC5; --soft: #D2D5DF; --body: #E8E6E1; --accent: #E6DAC4;
+    --rule: rgba(255, 255, 255, .12); --line: rgba(230, 218, 196, .45); --focus: #E6DAC4;
+    background: #11162A; border-color: #11162A;
+  }
+  .tier-graphite { background: #FAF9F6; }
   .tier-black {
-    --ink: #11162A; --dim: #3E3420; --soft: #2A2416; --body: #1E1A10; --accent: #11162A;
-    --rule: rgba(17, 22, 42, .22); --line: rgba(17, 22, 42, .45); --focus: #11162A;
-    background: linear-gradient(135deg, #E4D5AE, #D2BC8A 55%, #C2A673); border-color: #D2BC8A;   /* soft antique gold */
+    --dim: #4A4030; --soft: #2E2818; --body: #241F12; --rule: rgba(17, 22, 42, .16); --line: rgba(17, 22, 42, .3);
+    background: linear-gradient(160deg, #F1E8D2, #E6D7B2 60%, #DCC99C); border-color: #DCCB9F;   /* soft antique gold */
   }
 
   .tier-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
