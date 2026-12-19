@@ -117,8 +117,7 @@ function perks(t: Tier): string[] {
   .tier-cta span { transition: transform .2s; }
   .tier-cta:hover { text-decoration: none; border-color: var(--accent); }
   .tier-cta:hover span { transform: translateX(3px); }
-  .tier-black .tier-cta { background: #11162A; border-color: #11162A; color: #F4F0E7; }
-  .tier-black .tier-cta:hover { background: #1B2238; }
+  .tier-black .tier-cta:hover { background: rgba(255, 255, 255, .25); }   /* outlined like the others (Jett, 2026-12-19) */
   .tier-cta.is-closed { justify-content: center; color: var(--dim); border-style: dashed; font-weight: 500; background: none; }
   .tier :global(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
