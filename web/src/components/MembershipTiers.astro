@@ -1,5 +1,5 @@
 ---
-/* Navy, Graphite and Black membership cards (spec 2026-12-06, "Membership page layout" 2). Each card, in this order:
+/* Navy, Graphite and Black membership cards (coloured Navy, Cream, Gold since 2026-12-19) (spec 2026-12-06, "Membership page layout" 2). Each card, in this order:
    price per year, the credit that comes back (large), effective cost, discount, perks, call to action. Card colours
    echo the label colours and mark status only, never contents (BR-COLOUR, status-only rule). Certificates are not a
    tier perk. Figures come from site.yaml `membership`, so a price change never needs an edit here. */
@@ -70,44 +70,57 @@ function perks(t: Tier): string[] {
   })}
 </div>
 <style>
-  /* On the navy band. Navy → Graphite → Black, darkest last and most prominent; hairlines, no shadows (BR-LAYOUT).
-     The one gold element is the rule over the Black card. */
+  /* On the navy band. Navy → Cream → Gold (Jett, 2026-12-19); the colours mark status only, never contents. Hairlines,
+     no shadows (BR-LAYOUT). The Gold card is the view's one gold element (BR-COLOUR); Cream and Gold carry navy ink.
+     Each card sets its palette in custom properties; the rules below only read them. */
   .tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-  .tier { position: relative; display: flex; flex-direction: column; padding: 36px 32px 28px; border-radius: var(--radius); border: 1px solid rgba(255, 255, 255, .1); color: #F7F4EE; }
+  .tier {
+    --ink: #F7F4EE; --dim: #B9BBC5; --soft: #D2D5DF; --body: #E8E6E1; --accent: #E6DAC4;
+    --rule: rgba(255, 255, 255, .12); --line: rgba(230, 218, 196, .45); --focus: #F0D48A;
+    position: relative; display: flex; flex-direction: column; padding: 36px 32px 28px; border-radius: var(--radius);
+    border: 1px solid rgba(255, 255, 255, .1); color: var(--ink);
+  }
   .tier-navy { background: #1B2238; }
-  .tier-graphite { background: #2B2F34; border-color: rgba(255, 255, 255, .14); }
-  .tier-black { background: #0B0B0C; border-color: rgba(230, 218, 196, .28); }
-  .tier-black::before { content: ""; position: absolute; inset: -1px -1px auto; height: 2px; border-radius: var(--radius) var(--radius) 0 0; background: var(--gold-grad); }
+  .tier-graphite {
+    --ink: #11162A; --dim: #4D5869; --soft: #2E3648; --body: #222A3C; --accent: #11162A;
+    --rule: #D9D6CE; --line: rgba(17, 22, 42, .4); --focus: #11162A;
+    background: #F4F0E7; border-color: #F4F0E7;
+  }
+  .tier-black {
+    --ink: #11162A; --dim: #3E3420; --soft: #2A2416; --body: #1E1A10; --accent: #11162A;
+    --rule: rgba(17, 22, 42, .22); --line: rgba(17, 22, 42, .45); --focus: #11162A;
+    background: var(--gold-grad); border-color: #D9B96B;
+  }
 
   .tier-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
-  .tier-name { font-size: 15px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; line-height: 1.2; color: #F7F4EE; margin: 0; }
-  .tagline { margin-top: 8px; font-size: 13px; color: #B9BBC5; }
-  .flag { flex-shrink: 0; padding: 5px 10px; border: 1px solid rgba(230, 218, 196, .35); border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #E6DAC4; white-space: nowrap; }
+  .tier-name { font-size: 15px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; line-height: 1.2; color: var(--ink); margin: 0; }
+  .tagline { margin-top: 8px; font-size: 13px; color: var(--dim); }
+  .flag { flex-shrink: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
 
-  .fee { margin-top: 40px; font-size: 15px; color: #B9BBC5; }
-  .fee strong { font-size: 20px; font-weight: 700; color: #F7F4EE; letter-spacing: -.01em; }
+  .fee { margin-top: 40px; font-size: 15px; color: var(--dim); }
+  .fee strong { font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
 
-  .credit { margin-top: 10px; padding-bottom: 28px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
-  .credit-figure { font-size: clamp(56px, 5.4vw, 76px); font-weight: 800; line-height: .95; letter-spacing: -.055em; color: #E6DAC4; font-variant-numeric: tabular-nums; }
-  .credit-note { margin-top: 12px; font-size: 14px; color: #D2D5DF; }
+  .credit { margin-top: 10px; padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
+  .credit-figure { font-size: clamp(56px, 5.4vw, 76px); font-weight: 800; line-height: .95; letter-spacing: -.055em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .credit-note { margin-top: 12px; font-size: 14px; color: var(--soft); }
 
-  .terms { margin: 0; padding-block: 20px; display: grid; gap: 10px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+  .terms { margin: 0; padding-block: 20px; display: grid; gap: 10px; border-bottom: 1px solid var(--rule); }
   .terms div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 14px; }
-  .terms dt { color: #B9BBC5; }
-  .terms dd { margin: 0; color: #F7F4EE; font-weight: 600; text-align: right; }
+  .terms dt { color: var(--dim); }
+  .terms dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; }
 
   .perks { list-style: none; margin: 0; padding: 22px 0 28px; display: grid; gap: 12px; }
-  .perks li { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; color: #E8E6E1; }
-  .perks li::before { content: ""; flex: 0 0 12px; height: 7px; margin-top: .42em; border-left: 1.5px solid #E6DAC4; border-bottom: 1.5px solid #E6DAC4; transform: rotate(-45deg) translate(1px, -1px); }
+  .perks li { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; color: var(--body); }
+  .perks li::before { content: ""; flex: 0 0 12px; height: 7px; margin-top: .42em; border-left: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent); transform: rotate(-45deg) translate(1px, -1px); }
 
-  .tier-cta { margin-top: auto; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 20px; border: 1px solid rgba(230, 218, 196, .45); border-radius: var(--radius-sm); color: #F7F4EE; font-size: 15px; font-weight: 600; text-decoration: none; transition: background-color .2s, border-color .2s, color .2s; }
+  .tier-cta { margin-top: auto; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 20px; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; transition: background-color .2s, border-color .2s, color .2s; }
   .tier-cta span { transition: transform .2s; }
-  .tier-cta:hover { text-decoration: none; border-color: #E6DAC4; }
+  .tier-cta:hover { text-decoration: none; border-color: var(--accent); }
   .tier-cta:hover span { transform: translateX(3px); }
-  .tier-black .tier-cta { background: #E6DAC4; border-color: #E6DAC4; color: #0B0B0C; }
-  .tier-black .tier-cta:hover { background: #F1E8D8; }
-  .tier-cta.is-closed { justify-content: center; color: #B9BBC5; border-style: dashed; font-weight: 500; }
-  .tier :global(:focus-visible) { outline: 2px solid #F0D48A; outline-offset: 2px; }
+  .tier-black .tier-cta { background: #11162A; border-color: #11162A; color: #F4F0E7; }
+  .tier-black .tier-cta:hover { background: #1B2238; }
+  .tier-cta.is-closed { justify-content: center; color: var(--dim); border-style: dashed; font-weight: 500; background: none; }
+  .tier :global(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
   @media (max-width: 980px) { .tier { padding: 30px 24px 24px; } .flag { padding: 4px 8px; letter-spacing: .1em; } }
   @media (max-width: 860px) { .tiers { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; } .fee { margin-top: 28px; } }
