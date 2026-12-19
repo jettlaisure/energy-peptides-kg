@@ -21,7 +21,8 @@ testing_line: "Products marked 'Lot tested' have a certificate of analysis from 
 # tiers applies over free_shipping_over_usd after the discount; null = the store rule (free_shipping_over_usd above).
 # Certificates are NOT a tier perk (CR-COA-LINK, status-only rule): documentation is the same at every level.
 # Renamed 2026-12-19 (Jett): Graphite → Ivory, Black → Gold on the site; the ids stay graphite and black (D1 rows,
-# links, code). Vial labels are still printed Navy, Graphite and Black.
+# links, code). Vial labels will be recoloured Navy, Ivory and Gold to match (per Jett); until the reprint, the
+# print masters in inbox/labels/current-print are still Navy, Graphite and Black.
 # Rules: web/src/lib/membership-rules.ts. Member pricing needs an emailed code once per device (device_days).
 membership:
   max_total_discount_pct: 25
