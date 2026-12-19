@@ -70,7 +70,7 @@ function perks(t: Tier): string[] {
   })}
 </div>
 <style>
-  /* On the navy band. Navy → Cream → Gold (Jett, 2026-12-19); the colours mark status only, never contents. Hairlines,
+  /* On the navy band. Navy → Cream (the homepage hero's #F4F0E7) → soft antique Gold (Jett, 2026-12-19); the colours mark status only, never contents. Hairlines,
      no shadows (BR-LAYOUT). The Gold card is the view's one gold element (BR-COLOUR); Cream and Gold carry navy ink.
      Each card sets its palette in custom properties; the rules below only read them. */
   .tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
@@ -89,7 +89,7 @@ function perks(t: Tier): string[] {
   .tier-black {
     --ink: #11162A; --dim: #3E3420; --soft: #2A2416; --body: #1E1A10; --accent: #11162A;
     --rule: rgba(17, 22, 42, .22); --line: rgba(17, 22, 42, .45); --focus: #11162A;
-    background: var(--gold-grad); border-color: #D9B96B;
+    background: linear-gradient(135deg, #E4D5AE, #D2BC8A 55%, #C2A673); border-color: #D2BC8A;   /* soft antique gold */
   }
 
   .tier-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
