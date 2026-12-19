@@ -9,8 +9,8 @@ import {
 
 const base = { early_access: false, account_contact: false, bulk_pricing: false, batch_reservation: false, net30: false };
 const navy: Tier = { ...base, id: 'navy', name: 'Navy', tagline: '', fee_usd: 0, credit_usd: 0, discount_pct: 0, reorder_discount_pct: 10, free_shipping_over_usd: null };
-const graphite: Tier = { ...base, id: 'graphite', name: 'Graphite', tagline: '', fee_usd: 299, credit_usd: 225, discount_pct: 15, reorder_discount_pct: 0, free_shipping_over_usd: 100, early_access: true };
-const black: Tier = { ...base, id: 'black', name: 'Black', tagline: '', fee_usd: 799, credit_usd: 799, discount_pct: 25, reorder_discount_pct: 0, free_shipping_over_usd: 100, early_access: true, account_contact: true, bulk_pricing: true, batch_reservation: true, net30: true };
+const graphite: Tier = { ...base, id: 'graphite', name: 'Ivory', tagline: '', fee_usd: 299, credit_usd: 225, discount_pct: 15, reorder_discount_pct: 0, free_shipping_over_usd: 100, early_access: true };
+const black: Tier = { ...base, id: 'black', name: 'Gold', tagline: '', fee_usd: 799, credit_usd: 799, discount_pct: 25, reorder_discount_pct: 0, free_shipping_over_usd: 100, early_access: true, account_contact: true, bulk_pricing: true, batch_reservation: true, net30: true };
 const C: MembershipConfig = { max_total_discount_pct: 25, term_months: 12, tiers: [navy, graphite, black] };
 const ship = (net: number) => (net >= 15000 ? 0 : 2495);
 const now = new Date('2027-03-01T12:00:00Z');
@@ -31,18 +31,18 @@ test('a paid tier prices orders only while its term runs', () => {
   assert.equal(effectiveTier(C, member('graphite', '2027-03-01T12:00:00.000Z'), now).id, 'navy', 'drops to Navy at membership_end');
 });
 
-test('buying Graphite charges $299, grants $225 expiring at the term end', () => {
+test('buying Ivory charges $299, grants $225 expiring at the term end', () => {
   const p = membershipPlan(C, null, 'graphite', now);
   assert.ok(p.ok);
   assert.deepEqual([p.kind, p.chargeCents, p.creditCents, p.end], ['join', 29900, 22500, '2028-03-01T12:00:00.000Z']);
 });
 
-test('buying Black charges $799 and grants $799', () => {
+test('buying Gold charges $799 and grants $799', () => {
   const p = membershipPlan(C, null, 'black', now);
   assert.ok(p.ok && p.chargeCents === 79900 && p.creditCents === 79900);
 });
 
-test('Graphite → Black mid-term charges $500, adds $574 and keeps the end date', () => {
+test('Ivory → Gold mid-term charges $500, adds $574 and keeps the end date', () => {
   const acct = member('graphite');
   const p = membershipPlan(C, acct, 'black', new Date('2027-07-01T00:00:00Z'));
   assert.ok(p.ok);
@@ -55,14 +55,14 @@ test('no same-tier rebuy and no mid-term downgrade', () => {
   assert.equal(membershipPlan(C, null, 'navy', now).ok, false);
 });
 
-test('Graphite $200 subtotal: $30 off, credit pays toward $170 plus shipping', () => {
+test('Ivory $200 subtotal: $30 off, credit pays toward $170 plus shipping', () => {
   const r = price(graphite, 20000, { credit: 22500 });
   assert.deepEqual([r.discount, r.net, r.shipping, r.total, r.creditApplied, r.card], [3000, 17000, 0, 17000, 17000, 0]);
   const small = price(graphite, 10000, { credit: 5000 });   // $85 after discount: under $100, store shipping applies
   assert.deepEqual([small.net, small.shipping, small.creditApplied, small.card], [8500, 2495, 5000, 5995]);
 });
 
-test('Black $200 subtotal: $50 off and a promo cannot lower it further', () => {
+test('Gold $200 subtotal: $50 off and a promo cannot lower it further', () => {
   assert.equal(price(black, 20000).discount, 5000);
   assert.equal(price(black, 20000, { promoPct: 40 }).discount, 5000);
 });

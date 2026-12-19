@@ -26,7 +26,7 @@ const lite = products.map((p) => ({ sku: p.sku, name: p.name, href: productHref(
         <div><span class="dim">Shipping <span class="faint">({site.shipping_method}, {site.ships_to})</span></span><span class="value" data-ship></span></div>
         <div class="grand"><span>Total</span><span class="value" data-total></span></div>
         <p class="faint t-small">Sales tax, where applicable, is calculated on the invoice.</p>
-        <p class="upsell" data-upsell data-pct={graphite.discount_pct} data-credit={graphite.credit_usd * 100} hidden><span data-upsell-text></span> <a href="/membership/join/?tier=graphite&amp;next=/cart/">Join Graphite</a></p>
+        <p class="upsell" data-upsell data-pct={graphite.discount_pct} data-credit={graphite.credit_usd * 100} hidden><span data-upsell-text></span> <a href="/membership/join/?tier=graphite&amp;next=/cart/">Join Ivory</a></p>
         <a class="btn btn-primary" href="/checkout/">Continue to checkout <span aria-hidden="true">→</span></a>
         <p class="compliance">{site.compliance_line}</p>
       </div>
@@ -68,7 +68,7 @@ const lite = products.map((p) => ({ sku: p.sku, name: p.name, href: productHref(
     const up = root.querySelector<HTMLElement>('[data-upsell]')!;
     const save = Math.round((subtotal * Number(up.dataset.pct)) / 100);
     up.hidden = paidMember || save === 0;
-    up.querySelector('[data-upsell-text]')!.textContent = `Graphite members would save ${fmt(save)} on this order, and get ${fmt(Number(up.dataset.credit))} in credit.`;
+    up.querySelector('[data-upsell-text]')!.textContent = `Ivory members would save ${fmt(save)} on this order, and get ${fmt(Number(up.dataset.credit))} in credit.`;
   }
   let paidMember = false;
   fetch('/api/member/me').then((r) => r.json()).then((me) => { paidMember = !!me.signedIn && me.tierId !== 'navy'; paint(); }).catch(() => {});

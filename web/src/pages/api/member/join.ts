@@ -9,7 +9,7 @@ import { membershipPlan } from '../../../lib/membership-rules';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
-/* Buy Graphite or Black (or upgrade Graphite → Black) for this device's verified email. The fee is charged to the card
+/* Buy Ivory or Gold (or upgrade Ivory → Gold) for this device's verified email. The fee is charged to the card
    in full; store credit can never pay it. The tier and credit are granted once the payment is confirmed. */
 export const POST: APIRoute = async ({ request, url, cookies }) => {
   const env = getEnv();

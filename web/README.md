@@ -80,8 +80,8 @@ npx wrangler secret put ALERT_EMAIL_TO       # … to this address (ALERT_EMAIL_
 With neither set, alerts only appear in the worker log (`npx wrangler tail`). The message never carries the customer's
 name or email, only order id, lines, total and city/state/zip.
 
-## Membership (Navy, Graphite, Black)
-Since 2026-12-06 (spec: "Membership Tiers Spec"): Navy is free; Graphite ($299) and Black ($799) are bought for a year
+## Membership (Navy, Ivory, Gold)
+Since 2026-12-06 (spec: "Membership Tiers Spec"): Navy is free; Ivory ($299) and Gold ($799) are bought for a year
 and the fee comes back at once as store credit ($225 / $799) that expires at the end of the membership year. Tier
 settings (fee, credit, discount, shipping threshold, perks) and the 25% discount cap live in `../site.yaml`
 (`membership`); rules in `src/lib/membership-rules.ts` (tests: `node --test tests/membership.test.ts`); server side in
@@ -98,7 +98,7 @@ settings (fee, credit, discount, shipping threshold, perks) and the 25% discount
   owner alert for each new member. Codes need Resend as before; until it is set checkout hides the code step.
 - **Not built yet (phase 2)**: auto-renew charging (needs Kashu saved-card / merchant-initiated charges confirmed),
   30/7-day renewal and 60-day expiry emails, a scheduled expiry sweep (expiry rows are written lazily when an account is
-  read), the Graphite "Black would have saved you" cart line, and an admin screen. Until then, admin is SQL:
+  read), the Ivory "Gold would have saved you" cart line, and an admin screen. Until then, admin is SQL:
 ```bash
 npx wrangler d1 execute energy-peptides-orders --remote --command "UPDATE memberships SET account_contact='Jett', updated_at=datetime('now') WHERE email='…'"
 npx wrangler d1 execute energy-peptides-orders --remote --command "INSERT INTO credit_ledger (email, amount_cents, reason, note, expires_at, created_at) VALUES ('…', 5000, 'admin_adjustment', 'why', '2027-12-06T00:00:00Z', datetime('now'))"

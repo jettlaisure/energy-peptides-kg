@@ -1,5 +1,5 @@
 ---
-/* Navy, Graphite and Black membership cards (coloured Navy, Cream, Gold since 2026-12-19) (spec 2026-12-06, "Membership page layout" 2). Each card, in this order:
+/* Navy, Ivory and Gold membership cards (coloured Navy, Cream, Gold since 2026-12-19) (spec 2026-12-06, "Membership page layout" 2). Each card, in this order:
    price per year, the credit that comes back (large), effective cost, discount, perks, call to action. Card colours
    echo the label colours and mark status only, never contents (BR-COLOUR, status-only rule). Certificates are not a
    tier perk. Figures come from site.yaml `membership`, so a price change never needs an edit here. */
@@ -14,8 +14,8 @@ const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 const flag: Record<string, string> = { graphite: 'Recommended', black: 'Fee returned in full' };
 const cta: Record<string, { label: string; href: string }> = {
   navy: { label: 'Create free account', href: '/account/' },
-  graphite: { label: 'Join Graphite', href: '/membership/join/?tier=graphite' },
-  black: { label: 'Join Black', href: '/membership/join/?tier=black' },
+  graphite: { label: 'Join Ivory', href: '/membership/join/?tier=graphite' },
+  black: { label: 'Join Gold', href: '/membership/join/?tier=black' },
 };
 function perks(t: Tier): string[] {
   const ship = t.free_shipping_over_usd != null

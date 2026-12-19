@@ -15,11 +15,13 @@ ships_to: US only
 jit_ships_line: "Ships within 1 business day"   # just-in-time SKUs: the kit is collected from the supplier when the order lands, per Jett 2026-10-09
 testing_line: "Products marked 'Lot tested' have a certificate of analysis from an independent laboratory on file for the lot on sale. Certificates are available on request."
 # Membership (Jett, 2026-12-06, "Membership Tiers Spec: Navy, Graphite, Black"; replaces the 2026-10-13 earned-by-spend
-# program, whose members all moved to Navy). Navy is free; Graphite and Black are paid yearly and the fee comes back as
+# program, whose members all moved to Navy). Navy is free; Ivory and Gold are paid yearly and the fee comes back as
 # store credit that expires at the end of the membership year. The tier discount applies to the product subtotal, does
 # not stack with promo codes, and no order is ever discounted more than max_total_discount_pct. Free shipping on paid
 # tiers applies over free_shipping_over_usd after the discount; null = the store rule (free_shipping_over_usd above).
 # Certificates are NOT a tier perk (CR-COA-LINK, status-only rule): documentation is the same at every level.
+# Renamed 2026-12-19 (Jett): Graphite → Ivory, Black → Gold on the site; the ids stay graphite and black (D1 rows,
+# links, code). Vial labels are still printed Navy, Graphite and Black.
 # Rules: web/src/lib/membership-rules.ts. Member pricing needs an emailed code once per device (device_days).
 membership:
   max_total_discount_pct: 25
@@ -28,9 +30,9 @@ membership:
   tiers:
     - {id: navy, name: Navy, tagline: Start here, fee_usd: 0, credit_usd: 0, discount_pct: 0, reorder_discount_pct: 10,
        free_shipping_over_usd: null, early_access: false, account_contact: false, bulk_pricing: false, batch_reservation: false, net30: false}
-    - {id: graphite, name: Graphite, tagline: For active labs, fee_usd: 299, credit_usd: 225, discount_pct: 15, reorder_discount_pct: 0,
+    - {id: graphite, name: Ivory, tagline: For active labs, fee_usd: 299, credit_usd: 225, discount_pct: 15, reorder_discount_pct: 0,
        free_shipping_over_usd: 100, early_access: true, account_contact: false, bulk_pricing: false, batch_reservation: false, net30: false}
-    - {id: black, name: Black, tagline: For high-volume labs, fee_usd: 799, credit_usd: 799, discount_pct: 25, reorder_discount_pct: 0,
+    - {id: black, name: Gold, tagline: For high-volume labs, fee_usd: 799, credit_usd: 799, discount_pct: 25, reorder_discount_pct: 0,
        free_shipping_over_usd: 100, early_access: true, account_contact: true, bulk_pricing: true, batch_reservation: true, net30: true}
 # Affiliate codes (2026-12-13). Each affiliate has one code. A link /r/<CODE> (or /r/<CODE>/products/<slug>), used in
 # emails, applies the code at checkout for cookie_days; on social the customer types the code into the same box.

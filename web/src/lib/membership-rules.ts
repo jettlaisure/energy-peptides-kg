@@ -1,7 +1,7 @@
 /* Membership rules, pure: no database, no Cloudflare. Shared by the checkout API, the account API, the membership page
    calculator, the order alert and the tests. Spec: "Membership Tiers Spec: Navy, Graphite, Black" (Jett, 2026-12-06).
 
-   Navy is free. Graphite and Black are bought for a year; the fee comes back at once as store credit that expires at the
+   Navy is free. Ivory and Gold are bought for a year; the fee comes back at once as store credit that expires at the
    end of that membership year. Order of operations at checkout: the discount comes off the product subtotal (tier
    discount OR promo, whichever is lower for the customer, never above the cap), shipping is worked out on what is left,
    then store credit pays toward the total, shipping included, and the card pays the rest.
@@ -125,7 +125,7 @@ export type Plan =
 /* What buying `target` costs this account now. Store credit can never pay for it (the caller charges the card only). */
 export function membershipPlan(cfg: MembershipConfig, acct: Account | null, target: string, now: Date = new Date()): Plan {
   const t = cfg.tiers.find((x) => x.id === target);
-  if (!t || t.fee_usd <= 0) return { ok: false, error: 'Choose Graphite or Black.' };
+  if (!t || t.fee_usd <= 0) return { ok: false, error: 'Choose Ivory or Gold.' };
   const current = effectiveTier(cfg, acct, now);
   if (current.id === 'navy') {
     return { ok: true, kind: 'join', tier: t.id, chargeCents: Math.round(t.fee_usd * 100), creditCents: Math.round(t.credit_usd * 100),

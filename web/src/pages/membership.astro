@@ -34,23 +34,23 @@ const rows: [string, (t: typeof navy) => string][] = [
   ['Net-30 invoicing', (t) => (t.net30 ? 'Verified institutions, on approval' : no)],
 ];
 const faqs: [string, string][] = [
-  ['Is the credit really the full fee on Black?', `Yes. Pay ${usd(black.fee_usd)} and ${usd(black.credit_usd)} lands in your account as store credit right away.`],
+  ['Is the credit really the full fee on Gold?', `Yes. Pay ${usd(black.fee_usd)} and ${usd(black.credit_usd)} lands in your account as store credit right away.`],
   ['When does my credit expire?', 'At the end of your membership year. Renewing adds a fresh balance; unused credit from the year before does not carry over.'],
   ['Can I use credit and my discount together?', 'Yes. Your member discount comes off first, then credit pays toward the rest, shipping included. If an order costs more than your balance, your card pays the difference.'],
-  ['Can I upgrade from Graphite to Black?', `Yes, any time. You pay the ${usd(black.fee_usd - graphite.fee_usd)} difference and get ${usd(black.credit_usd - graphite.credit_usd)} of extra credit right away. Your renewal date stays the same.`],
+  ['Can I upgrade from Ivory to Gold?', `Yes, any time. You pay the ${usd(black.fee_usd - graphite.fee_usd)} difference and get ${usd(black.credit_usd - graphite.credit_usd)} of extra credit right away. Your renewal date stays the same.`],
   ['What if I cancel?', 'Turn off auto-renew from your account. Your benefits and credit stay active until the end of your membership year. Fees are not refunded.'],
   ['Do members receive different products?', 'No. Every member orders the same compounds, from the same lots, with the same documentation. Membership changes pricing, credit, shipping and service, and the colour of your vial labels marks your tier only.'],
   ['Does a promo code add to my discount?', `No. Member discounts and promo codes do not combine; checkout applies whichever gives you the lower price. No order is discounted by more than ${cap}%.`],
 ];
 ---
-<Base title="Membership" description={`${site.brand} membership: Graphite and Black return their fee as store credit on day one, then take ${graphite.discount_pct}% or ${black.discount_pct}% off every order for a year. Navy is free.`}>
+<Base title="Membership" description={`${site.brand} membership: Ivory and Gold return their fee as store credit on day one, then take ${graphite.discount_pct}% or ${black.discount_pct}% off every order for a year. Navy is free.`}>
   <div class="mp">
     <section class="mp-top" aria-labelledby="mp-title">
       <div class="container">
         <header class="mp-head">
           <p class="eyebrow">Membership</p>
           <h1 id="mp-title">Membership that <span>pays you back.</span></h1>
-          <p class="lede">Join Graphite or Black and your membership fee comes back as store credit, ready to spend today.</p>
+          <p class="lede">Join Ivory or Gold and your membership fee comes back as store credit, ready to spend today.</p>
         </header>
         <MembershipTiers headingLevel="h2" />
         <p class="mp-same">The same compounds, lots and documentation at every level. Your tier changes what you pay, never what you receive.</p>
@@ -63,7 +63,7 @@ const faqs: [string, string][] = [
           <p class="eyebrow">Savings calculator</p>
           <h2 id="calc-title">What a year costs <span>on each tier.</span></h2>
           <p>Enter what your lab typically orders. The yearly cost is the membership fee plus whatever your discounted orders come to beyond your credit.</p>
-          {gFrom && bFrom && <p class="calc-rule">At list prices, Graphite costs less than Navy from about <strong>{usd(gFrom)}</strong> of orders a year, and Black costs less than Graphite from about <strong>{usd(bFrom)}</strong>.</p>}
+          {gFrom && bFrom && <p class="calc-rule">At list prices, Ivory costs less than Navy from about <strong>{usd(gFrom)}</strong> of orders a year, and Gold costs less than Ivory from about <strong>{usd(bFrom)}</strong>.</p>}
         </div>
         <form class="calc" data-calc data-cfg={JSON.stringify(cfg)} onsubmit="return false">
           <div class="calc-inputs">
@@ -104,7 +104,7 @@ const faqs: [string, string][] = [
         <h2 id="how-title">Three steps, <span>one year of savings.</span></h2>
         <ol class="steps">
           <li><span class="n">01</span><h3>Choose your tier</h3><p>Pay the annual fee once by card. Confirm your email and you are set; there is no separate sign-up.</p></li>
-          <li><span class="n">02</span><h3>Your credit lands instantly</h3><p>{usd(graphite.credit_usd)} on Graphite, {usd(black.credit_usd)} on Black, in your account the moment payment clears. Spend it on any order, shipping included.</p></li>
+          <li><span class="n">02</span><h3>Your credit lands instantly</h3><p>{usd(graphite.credit_usd)} on Ivory, {usd(black.credit_usd)} on Gold, in your account the moment payment clears. Spend it on any order, shipping included.</p></li>
           <li><span class="n">03</span><h3>Save on every order for 12 months</h3><p>Your discount comes off automatically at checkout, then credit pays toward the rest. Membership renews yearly with a fresh balance.</p></li>
         </ol>
       </div>
@@ -123,7 +123,7 @@ const faqs: [string, string][] = [
       <div class="container terms-grid">
         <h2 id="terms-title" class="eyebrow">Membership terms</h2>
         <ul>
-          <li>Graphite and Black are paid yearly, up front, and renew automatically until you turn renewal off. Fees are not refunded.</li>
+          <li>Ivory and Gold are paid yearly, up front, and renew automatically until you turn renewal off. Fees are not refunded.</li>
           <li>Store credit expires at the end of the membership year. It has no cash value and is non-refundable and non-transferable, and it cannot pay a membership fee.</li>
           <li>If an order paid with credit is refunded, the credit returns with its original expiry date, unless that date has passed.</li>
           <li>Navy's {navy.reorder_discount_pct}% applies once, to an account's second order. No order is discounted by more than {cap}%, and member discounts do not combine with promo codes.</li>

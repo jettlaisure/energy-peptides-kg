@@ -72,7 +72,7 @@ const cfg = (site as any).membership as MembershipConfig;
     }
     $('[data-tier-line]').textContent = `${tier.name} member`;
     $('[data-balance]').textContent = fmt(me.credit);
-    $('[data-expiry]').textContent = me.credit > 0 && me.creditExpires ? `To use by ${date(me.creditExpires)}` : paid ? 'No credit left this membership year' : 'Graphite and Black return their fee as credit';
+    $('[data-expiry]').textContent = me.credit > 0 && me.creditExpires ? `To use by ${date(me.creditExpires)}` : paid ? 'No credit left this membership year' : 'Ivory and Gold return their fee as credit';
     const remind = $('[data-remind]');
     remind.hidden = !(me.credit > 0 && me.creditExpires && Date.parse(me.creditExpires) - Date.now() <= 60 * DAY);
     if (!remind.hidden) remind.textContent = `${fmt(me.credit)} in credit expires on ${date(me.creditExpires)}.`;

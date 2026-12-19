@@ -1,5 +1,5 @@
 ---
-/* Join Graphite or Black, or upgrade Graphite → Black (spec "Joining", "Upgrades"). Card only: store credit never pays
+/* Join Ivory or Gold, or upgrade Ivory → Gold (spec "Joining", "Upgrades"). Card only: store credit never pays
    a membership fee. The cart is untouched, so ?next=/checkout/ returns the buyer to it with member pricing. */
 import Base from '../../../layouts/Base.astro';
 import EmailVerify from '../../../components/EmailVerify.astro';
@@ -12,7 +12,7 @@ const paymentMode = import.meta.env.PUBLIC_PAYMENT_MODE ?? 'stub';
 const tokenizerEnv = import.meta.env.PUBLIC_TOKENIZER_ENV === 'sandbox' ? 'sandbox' : 'production';
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 ---
-<Base title="Join membership" description="Join Graphite or Black. Your membership fee comes back as store credit, ready to spend today.">
+<Base title="Join membership" description="Join Ivory or Gold. Your membership fee comes back as store credit, ready to spend today.">
   <section class="join container">
     <a class="back" href="/membership/"><span aria-hidden="true">←</span> Membership</a>
     <header class="join-head">
