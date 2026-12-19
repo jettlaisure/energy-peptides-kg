@@ -37,7 +37,6 @@ function perks(t: Tier): string[] {
     const effective = t.fee_usd - t.credit_usd;
     return (
       <article class:list={['tier', `tier-${t.id}`]} aria-labelledby={`tier-${t.id}-name`}>
-        <div class="tier-top">
         <header class="tier-head">
           <div class="tier-id">
             <H class="tier-name" id={`tier-${t.id}-name`}>{t.name}</H>
@@ -53,9 +52,7 @@ function perks(t: Tier): string[] {
             ? <><p class="credit-figure">{usd(t.credit_usd)}</p><p class="credit-note">back as store credit, on day one</p></>
             : <><p class="credit-figure">{t.reorder_discount_pct}%</p><p class="credit-note">off your first reorder</p></>}
         </div>
-        </div>
 
-        <div class="tier-body">
         <dl class="terms">
           <div><dt>Effective cost</dt><dd>{paid ? usd(effective) : '$0'}</dd></div>
           <div><dt>Discount</dt><dd>{paid ? `${t.discount_pct}% off every order` : 'One time, on order two'}</dd></div>
@@ -68,60 +65,63 @@ function perks(t: Tier): string[] {
         {orderingOpen || t.id === 'navy'
           ? <a class="tier-cta" href={cta[t.id].href}>{cta[t.id].label}<span aria-hidden="true">→</span></a>
           : <p class="tier-cta is-closed">{orderingClosedLine}</p>}
-        </div>
       </article>
     );
   })}
 </div>
 <style>
-  /* On the cream band (Jett, 2026-12-19). One card shape for every tier: the tier colour is the card's top band (name,
-     fee, the credit figure), as on the vial label, and the terms, perks and call to action sit on the same paper body in
-     every card, so the three read as a set. Navy → Cream → soft antique Gold; the colours mark status only, never
-     contents. Hairlines, no shadows (BR-LAYOUT). The Gold band is the view's one gold element (BR-COLOUR). */
-  .tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+  /* On the cream band (Jett, 2026-12-19: the cards should feel of a piece with the site, not harsh). Navy → Cream →
+     soft antique Gold; the colours mark status only, never contents. Hairlines, no shadows (BR-LAYOUT). The Navy card is
+     the site's navy ink; Cream is a paper card with a hairline like the site's other panels; Gold is a pale, muted gold
+     with navy ink and is the view's one gold element (BR-COLOUR). Each card sets its palette in custom properties. */
+  .tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
   .tier {
-    --ink: #11162A; --dim: #4D5869; --soft: #2E3648; --accent: #11162A; --line: rgba(17, 22, 42, .3);
-    display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius);
-    border: 1px solid var(--rule); background: var(--paper); color: var(--ink);
+    --ink: #11162A; --dim: #4D5869; --soft: #2E3648; --body: #222A3C; --accent: #11162A;
+    --rule: #D9D6CE; --line: rgba(17, 22, 42, .35); --focus: #11162A;
+    position: relative; display: flex; flex-direction: column; padding: 36px 32px 28px; border-radius: var(--radius);
+    border: 1px solid var(--rule); color: var(--ink);
   }
-  .tier-top { padding: 32px 32px 30px; color: var(--ink); }
-  .tier-navy .tier-top { --ink: #F7F4EE; --dim: #B9BBC5; --soft: #D2D5DF; --accent: #E6DAC4; --line: rgba(230, 218, 196, .4); background: #11162A; }
-  .tier-graphite .tier-top { background: #ECE7DB; }
-  .tier-black .tier-top { --dim: #4A4030; --soft: #2E2818; background: linear-gradient(160deg, #F1E8D2, #E4D4AC 65%, #DAC69A); }   /* soft antique gold */
-  .tier-navy { border-color: #11162A; }
-  .tier-black { border-color: #DCCB9F; }
+  .tier-navy {
+    --ink: #F7F4EE; --dim: #B9BBC5; --soft: #D2D5DF; --body: #E8E6E1; --accent: #E6DAC4;
+    --rule: rgba(255, 255, 255, .12); --line: rgba(230, 218, 196, .45); --focus: #E6DAC4;
+    background: #11162A; border-color: #11162A;
+  }
+  .tier-graphite { background: #FAF9F6; }
+  .tier-black {
+    --dim: #4A4030; --soft: #2E2818; --body: #241F12; --rule: rgba(17, 22, 42, .16); --line: rgba(17, 22, 42, .3);
+    background: linear-gradient(160deg, #F1E8D2, #E6D7B2 60%, #DCC99C); border-color: #DCCB9F;   /* soft antique gold */
+  }
 
   .tier-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
   .tier-name { font-size: 15px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; line-height: 1.2; color: var(--ink); margin: 0; }
   .tagline { margin-top: 8px; font-size: 13px; color: var(--dim); }
-  .flag { flex-shrink: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
+  .flag { flex-shrink: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
 
-  .fee { margin-top: 32px; font-size: 15px; color: var(--dim); }
+  .fee { margin-top: 40px; font-size: 15px; color: var(--dim); }
   .fee strong { font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
 
-  .credit { margin-top: 10px; }
-  .credit-figure { font-size: clamp(52px, 5vw, 72px); font-weight: 800; line-height: .95; letter-spacing: -.055em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .credit { margin-top: 10px; padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
+  .credit-figure { font-size: clamp(56px, 5.4vw, 76px); font-weight: 800; line-height: .95; letter-spacing: -.055em; color: var(--accent); font-variant-numeric: tabular-nums; }
   .credit-note { margin-top: 12px; font-size: 14px; color: var(--soft); }
 
-  .tier-body { flex: 1; display: flex; flex-direction: column; padding: 0 32px 28px; }
-  .terms { margin: 0; padding-block: 22px 20px; display: grid; gap: 10px; border-bottom: var(--hairline); }
+  .terms { margin: 0; padding-block: 20px; display: grid; gap: 10px; border-bottom: 1px solid var(--rule); }
   .terms div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 14px; }
   .terms dt { color: var(--dim); }
   .terms dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; }
 
   .perks { list-style: none; margin: 0; padding: 22px 0 28px; display: grid; gap: 12px; }
-  .perks li { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; color: var(--soft); }
-  .perks li::before { content: ""; flex: 0 0 12px; height: 7px; margin-top: .42em; border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: rotate(-45deg) translate(1px, -1px); }
+  .perks li { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; color: var(--body); }
+  .perks li::before { content: ""; flex: 0 0 12px; height: 7px; margin-top: .42em; border-left: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent); transform: rotate(-45deg) translate(1px, -1px); }
 
   .tier-cta { margin-top: auto; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 20px; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; transition: background-color .2s, border-color .2s, color .2s; }
   .tier-cta span { transition: transform .2s; }
-  .tier-cta:hover { text-decoration: none; border-color: var(--ink); }
+  .tier-cta:hover { text-decoration: none; border-color: var(--accent); }
   .tier-cta:hover span { transform: translateX(3px); }
   .tier-black .tier-cta { background: #11162A; border-color: #11162A; color: #F4F0E7; }
   .tier-black .tier-cta:hover { background: #1B2238; }
   .tier-cta.is-closed { justify-content: center; color: var(--dim); border-style: dashed; font-weight: 500; background: none; }
-  .tier :global(:focus-visible) { outline: 2px solid #11162A; outline-offset: 2px; }
+  .tier :global(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-  @media (max-width: 980px) { .tier-top { padding: 28px 24px 26px; } .tier-body { padding: 0 24px 24px; } .flag { padding: 4px 8px; letter-spacing: .1em; } }
-  @media (max-width: 860px) { .tiers { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; } .fee { margin-top: 24px; } }
+  @media (max-width: 980px) { .tier { padding: 30px 24px 24px; } .flag { padding: 4px 8px; letter-spacing: .1em; } }
+  @media (max-width: 860px) { .tiers { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; } .fee { margin-top: 28px; } }
 </style>
