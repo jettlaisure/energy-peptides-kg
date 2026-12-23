@@ -40,8 +40,10 @@
   /* space — 4px base */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px; --s10: 128px;
   /* form */
-  --radius-sm: 2px;
-  --radius: 4px;
+  /* soft corners (Jett, 2026-12-23) */
+  --radius-sm: 12px;                         /* fields, option tiles, thumbnails */
+  --radius: 20px;                            /* cards and panels */
+  --radius-pill: 999px;                      /* buttons, amount tags, filter chips */
   --hairline: 1px solid var(--rule);
   --glow-gold: 0 0 24px rgba(240, 212, 138, .28);
   /* layout */

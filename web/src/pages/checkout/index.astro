@@ -279,7 +279,7 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
   legend { margin-bottom: 20px; padding: 0; max-width: 100%; color: var(--paper-text); font-size: 24px; font-weight: 500; letter-spacing: -.025em; line-height: 1.3; }
   legend .dim { font-size: 14px; letter-spacing: 0; }
   .hint { font-size: 12px; line-height: 1.65; color: var(--paper-dim); }
-  .member { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--paper-rule); border-radius: 4px; }
+  .member { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--paper-rule); border-radius: var(--radius); }
   .member-line { font-size: 14px; line-height: 1.6; color: var(--paper-text); }
   .member-line a { color: inherit; text-decoration: underline; text-decoration-color: var(--paper-rule); text-underline-offset: 3px; white-space: nowrap; }
   .member-line a:hover { color: var(--gold-ink); text-decoration-color: currentColor; }
@@ -294,14 +294,14 @@ const states = ['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID'
   .check { display: flex; gap: var(--s3); align-items: start; font-size: 14px; color: var(--paper-text); }
   .check input { margin: 3px 0 0; width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--ink); }
   .check span { min-width: 0; line-height: 1.7; }
-  .attest { padding: clamp(20px, 3vw, 28px); border: 1px solid var(--paper-rule); border-radius: var(--radius-sm); background: #FFFFFF; }
+  .attest { padding: clamp(20px, 3vw, 28px); border: 1px solid var(--paper-rule); border-radius: var(--radius); background: #FFFFFF; }
   .attest legend { font-size: 22px; }
   .attest a { text-decoration: underline; text-underline-offset: 3px; }
   .checkout-action { display: grid; justify-items: start; gap: 20px; padding-top: 24px; border-top: 1px solid var(--paper-rule); }
   .checkout-action .compliance { line-height: 1.6; }
   .form .notice-error { color: #8c2d2d; border-color: #8c2d2d; }
   .big { padding: 14px 24px; font-size: 16px; }
-  .summary { padding: 28px; display: grid; gap: 20px; position: sticky; top: 100px; background: var(--navy-lift); border: var(--hairline); border-radius: var(--radius-sm); }
+  .summary { padding: 28px; display: grid; gap: 20px; position: sticky; top: 100px; background: var(--navy-lift); border: var(--hairline); border-radius: var(--radius); }
   .sum-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); font-size: 14px; }
   .sum-lines :global(li) { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); }
   .sum-lines :global(li > span:first-child) { min-width: 0; }

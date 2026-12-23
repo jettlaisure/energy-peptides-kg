@@ -49,7 +49,7 @@ p { margin: 0; }
 .cluster { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 
 /* controls — brand reference §04 */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; padding: 14px 22px; border-radius: var(--radius-sm); border: 1px solid transparent; font: 500 15px/1 var(--sans); cursor: pointer; text-decoration: none; transition: box-shadow .15s, background-color .15s, color .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; padding: 14px 22px; border-radius: var(--radius-pill); border: 1px solid transparent; font: 500 15px/1 var(--sans); cursor: pointer; text-decoration: none; transition: box-shadow .15s, background-color .15s, color .15s; }
 .btn:hover { text-decoration: none; }
 .btn-primary { background: transparent; border-color: var(--gold); color: var(--gold); font-weight: 700; }
 .btn-primary:hover { background: transparent; border-color: var(--seedpearl); color: var(--seedpearl); box-shadow: none; }
